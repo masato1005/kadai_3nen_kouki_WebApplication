@@ -1,0 +1,15 @@
+.selection-preview { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--lf-space-24); }
+.selection-preview__references { display: flex; flex-wrap: wrap; gap: var(--lf-space-32); }
+.selection-preview__references figure { min-inline-size: 0; max-inline-size: 100%; margin: 0; }
+.selection-preview__references figcaption { margin-block-end: var(--lf-space-12); color: var(--lf-color-text-secondary); font-size: var(--lf-font-size-12); }
+.selection-preview__radio-reference { box-sizing: border-box; inline-size: 186px; max-inline-size: 100%; padding: var(--lf-space-24) var(--lf-space-32); border: 1px solid var(--lf-color-text-primary); background: var(--lf-color-background); }
+/* The Figma comparison has no visible legend. Retain its accessible group name. */
+.selection-preview__radio-reference .lf-radio-group__legend { position: absolute; inline-size: 1px; block-size: 1px; padding: 0; margin: -1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; border: 0; }
+.selection-preview__themes { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--lf-space-24); }
+.selection-preview__theme { min-inline-size: 0; display: flex; flex-direction: column; gap: var(--lf-space-24); padding: var(--lf-space-24); border: 1px solid var(--ui-color-primary); border-radius: var(--lf-radius-control); }
+.selection-preview__theme h3 { color: var(--ui-color-primary-dark); }
+.selection-preview__theme h4 { margin: 0; font-family: inherit; font-size: var(--lf-font-size-20); font-weight: var(--lf-font-weight-bold); }
+.selection-preview__actions { display: flex; flex-wrap: wrap; align-items: start; gap: var(--lf-space-12); }
+.selection-preview__readout { min-inline-size: 0; color: var(--lf-color-text-secondary); font-size: var(--lf-font-size-14); overflow-wrap: anywhere; }
+.selection-preview__form { min-inline-size: 0; display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--lf-space-24); padding-block-start: var(--lf-space-24); border-block-start: 1px solid var(--lf-color-border-login); }
+@media (min-width: 1200px) { .selection-preview__themes { grid-template-columns: repeat(2, minmax(0, 1fr)); } }

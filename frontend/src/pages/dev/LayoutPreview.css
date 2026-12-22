@@ -1,0 +1,5 @@
+.layout-preview__themes { display: grid; gap: 40px; }
+.layout-preview__theme { min-width: 0; }
+.layout-preview__theme > h4 { margin-top: 32px; }
+.layout-preview__actions { display: flex; flex-wrap: wrap; gap: 16px; margin-block: 24px; }
+.layout-preview__container { margin-top: 24px; background: var(--ui-color-primary-soft); border: 1px solid var(--lf-color-border-login); }

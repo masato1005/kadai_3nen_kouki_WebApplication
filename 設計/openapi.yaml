@@ -1,0 +1,2584 @@
+openapi: 3.0.3
+info:
+  title: 学内忘れ物管理システム API
+  version: 0.2.0
+  description: 実装前のAPI設計案（2026-10-22）。Controllerの29操作に認証4操作を補完。パス・HTTPメソッド・認証方式・HTTPステータス・エラー形式は提案。画像はImageUrlServiceによるS3署名付きURLを返す。資料差分・未確定事項はOpenAPI仕様書_補足.mdを参照。
+servers:
+- url: /api
+  description: 同一オリジンのAPIベースパス（提案）
+tags:
+- name: Auth
+- name: Me
+- name: StudentSearchItem
+- name: Bookmark
+- name: SearchingItem
+- name: AdminSearchItem
+- name: ManageLostItem
+- name: SearchOption
+security:
+- sessionCookie: []
+paths:
+  /auth/csrf:
+    get:
+      tags:
+      - Auth
+      operationId: getCsrfToken
+      summary: CSRFトークン取得
+      description: 認証APIは画面仕様から補完した設計案。クラス図にController定義なし。
+      x-roles: []
+      x-source: 設計補完
+      x-screens: []
+      responses:
+        '200':
+          description: 成功
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CsrfTokenResponse'
+          headers:
+            Cache-Control:
+              schema:
+                type: string
+              description: no-store
+            Set-Cookie:
+              schema:
+                type: string
+              description: 必要なら匿名セッションCookieを発行。
+        '400':
+          $ref: '#/components/responses/Error400'
+        '500':
+          $ref: '#/components/responses/Error500'
+      security: []
+      x-contract-status: HTTP契約は設計案
+  /auth/student/login:
+    post:
+      tags:
+      - Auth
+      operationId: studentLogin
+      summary: 学生ログイン
+      description: 認証APIは画面仕様から補完した設計案。クラス図にController定義なし。 成功時はセッションIDを再発行し、ロールを確定する。
+      x-roles: []
+      x-source: AUTH-01 / AUTH-02
+      x-screens:
+      - AUTH-01
+      responses:
+        '204':
+          description: 成功（レスポンス本文なし）
+          headers:
+            Set-Cookie:
+              schema:
+                type: string
+              description: JSESSIONID=<opaque>; Path=/; HttpOnly; Secure; SameSite=Lax
+        '400':
+          $ref: '#/components/responses/Error400'
+        '500':
+          $ref: '#/components/responses/Error500'
+        '401':
+          $ref: '#/components/responses/Error401'
+        '403':
+          $ref: '#/components/responses/Error403'
+      parameters:
+      - $ref: '#/components/parameters/CsrfHeader'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/StudentLoginRequest'
+      security: []
+      x-contract-status: HTTP契約は設計案
+  /auth/admin/login:
+    post:
+      tags:
+      - Auth
+      operationId: adminLogin
+      summary: 管理者ログイン
+      description: 認証APIは画面仕様から補完した設計案。クラス図にController定義なし。 成功時はセッションIDを再発行し、ロールを確定する。PINハッシュを数値に変換しない。
+      x-roles: []
+      x-source: AUTH-01 / AUTH-02
+      x-screens:
+      - AUTH-02
+      responses:
+        '204':
+          description: 成功（レスポンス本文なし）
+          headers:
+            Set-Cookie:
+              schema:
+                type: string
+              description: JSESSIONID=<opaque>; Path=/; HttpOnly; Secure; SameSite=Lax
+        '400':
+          $ref: '#/components/responses/Error400'
+        '500':
+          $ref: '#/components/responses/Error500'
+        '401':
+          $ref: '#/components/responses/Error401'
+        '403':
+          $ref: '#/components/responses/Error403'
+      parameters:
+      - $ref: '#/components/parameters/CsrfHeader'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/AdminLoginRequest'
+      security: []
+      x-contract-status: HTTP契約は設計案
+  /auth/logout:
+    post:
+      tags:
+      - Auth
+      operationId: logout
+      summary: ログアウト
+      description: 認証APIは画面仕様から補完した設計案。クラス図にController定義なし。 セッションを破棄する。
+      x-roles:
+      - STUDENT
+      - ADMIN
+      x-source: 画面設計logout
+      x-screens: []
+      responses:
+        '204':
+          description: 成功（レスポンス本文なし）
+          headers:
+            Set-Cookie:
+              schema:
+                type: string
+              description: JSESSIONIDをMax-Age=0で削除。
+        '400':
+          $ref: '#/components/responses/Error400'
+        '500':
+          $ref: '#/components/responses/Error500'
+        '401':
+          $ref: '#/components/responses/Error401'
+        '403':
+          $ref: '#/components/responses/Error403'
+      parameters:
+      - $ref: '#/components/parameters/CsrfHeader'
+      x-contract-status: HTTP契約は設計案
+  /me:
+    get:
+      tags:
+      - Me
+      operationId: getMe
+      summary: ログイン学生の情報取得
+      description: 認証主体から学籍番号を決定。他人の学籍番号を受け付けない。返されたname/studentIdをフロントでQR化する（生成形式は補足書）。
+      x-roles:
+      - STUDENT
+      x-source: MeController.getMe
+      x-screens:
+      - S-01
+      - S-07
+      responses:
+        '200':
+          description: 成功
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/UserInfo'
+        '400':
+          $ref: '#/components/responses/Error400'
+        '500':
+          $ref: '#/components/responses/Error500'
+        '401':
+          $ref: '#/components/responses/Error401'
+        '403':
+          $ref: '#/components/responses/Error403'
+      x-contract-status: HTTP契約は設計案
+  /student/lost-items/search:
+    post:
+      tags:
+      - StudentSearchItem
+      operationId: searchLostItems
+      summary: 学生向け拾得物検索
+      description: 公開かつ保管中のみを返す。画像URL発行前に同条件を検証する。発行済み署名URLの即時失効は保証できず、補足書D-13で方式・TTLの決定が必要。lostItemId指定時は他条件を無視する。項目間はAND、サブカテゴリ・色の配列内はOR。空配列/nullの単項目は条件なし。サブカテゴリ指定時はcategoryId必須で所属も検証。
+      x-roles:
+      - STUDENT
+      x-source: StudentSearchItemController.searchLostItems
+      x-screens:
+      - S-01
+      responses:
+        '200':
+          description: 成功
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/StudentSearchItemResponse'
+          headers:
+            Cache-Control:
+              schema:
+                type: string
+              description: private, no-store。署名付きURLや個人別情報を共有キャッシュしない。
+        '400':
+          $ref: '#/components/responses/Error400'
+        '500':
+          $ref: '#/components/responses/Error500'
+        '401':
+          $ref: '#/components/responses/Error401'
+        '403':
+          $ref: '#/components/responses/Error403'
+      parameters:
+      - $ref: '#/components/parameters/CsrfHeader'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/StudentSearchItemRequest'
+      x-contract-status: HTTP契約は設計案
+  /student/lost-items/recent:
+    get:
+      tags:
+      - StudentSearchItem
+      operationId: searchRecentLostItems
+      summary: 最近の拾得物
+      description: 公開かつ保管中のみを返す。画像URL発行前に同条件を検証する。発行済み署名URLの即時失効は保証できず、補足書D-13で方式・TTLの決定が必要。 created_at降順、同時刻はid降順（提案）。
+      x-roles:
+      - STUDENT
+      x-source: StudentSearchItemController.searchRecentLostItems
+      x-screens:
+      - S-01
+      responses:
+        '200':
+          description: 成功
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/StudentSearchItemResponse'
+          headers:
+            Cache-Control:
+              schema:
+                type: string
+              description: private, no-store。署名付きURLや個人別情報を共有キャッシュしない。
+        '400':
+          $ref: '#/components/responses/Error400'
+        '500':
+          $ref: '#/components/responses/Error500'
+        '401':
+          $ref: '#/components/responses/Error401'
+        '403':
+          $ref: '#/components/responses/Error403'
+      parameters:
+      - name: limit
+        in: query
+        required: false
+        schema:
+          type: integer
+          format: int32
+          minimum: 1
+          default: 20
+        description: 新しい登録順の取得件数。上限は未確定。
+      x-contract-status: HTTP契約は設計案
+  /student/bookmarks:
+    get:
+      tags:
+      - Bookmark
+      operationId: getAllBookmark
+      summary: 本人のブックマーク一覧
+      description: 本人のブックマークのみ。非公開・保管中以外はBookmarkResponseの閲覧不可表現を返す。新しいブックマーク順（提案）。
+      x-roles:
+      - STUDENT
+      x-source: BookmarkController.getAllBookmark
+      x-screens:
+      - S-06
+      responses:
+        '200':
+          description: 成功
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/BookmarkResponse'
+          headers:
+            Cache-Control:
+              schema:
+                type: string
+              description: private, no-store。署名付きURLや個人別情報を共有キャッシュしない。
+        '400':
+          $ref: '#/components/responses/Error400'
+        '500':
+          $ref: '#/components/responses/Error500'
+        '401':
+          $ref: '#/components/responses/Error401'
+        '403':
+          $ref: '#/components/responses/Error403'
+      x-contract-status: HTTP契約は設計案
+    post:
+      tags:
+      - Bookmark
+      operationId: addBookmark
+      summary: ブックマーク登録
+      description: 公開かつ保管中のみ追加可。既存登録は成功として扱う（冪等、提案）。学生IDはセッションから取得。
+      x-roles:
+      - STUDENT
+      x-source: BookmarkController.addBookmark
+      x-screens:
+      - S-01
+      responses:
+        '204':
+          description: 成功（レスポンス本文なし）
+        '400':
+          $ref: '#/components/responses/Error400'
+        '500':
+          $ref: '#/components/responses/Error500'
+        '401':
+          $ref: '#/components/responses/Error401'
+        '403':
+          $ref: '#/components/responses/Error403'
+        '404':
+          $ref: '#/components/responses/Error404'
+      parameters:
+      - name: lostItemId
+        in: query
+        required: true
+        schema:
+          type: integer
+          format: int32
+          minimum: 1
+      - $ref: '#/components/parameters/CsrfHeader'
+      x-contract-status: HTTP契約は設計案
+    delete:
+      tags:
+      - Bookmark
+      operationId: removeBookmark
+      summary: ブックマーク解除
+      description: 本人の登録のみ削除。既に解除済みでも204（提案）。閲覧不可になった拾得物も解除可能。
+      x-roles:
+      - STUDENT
+      x-source: BookmarkController.removeBookmark
+      x-screens:
+      - S-06
+      responses:
+        '204':
+          description: 成功（レスポンス本文なし）
+        '400':
+          $ref: '#/components/responses/Error400'
+        '500':
+          $ref: '#/components/responses/Error500'
+        '401':
+          $ref: '#/components/responses/Error401'
+        '403':
+          $ref: '#/components/responses/Error403'
+      parameters:
+      - name: lostItemId
+        in: query
+        required: true
+        schema:
+          type: integer
+          format: int32
+          minimum: 1
+      - $ref: '#/components/parameters/CsrfHeader'
+      x-contract-status: HTTP契約は設計案
+  /student/bookmarks/search:
+    post:
+      tags:
+      - Bookmark
+      operationId: searchBookmark
+      summary: ブックマーク絞り込み
+      description: 本人のブックマーク内を検索。全条件省略可。条件指定時は閲覧不可行を除外し、その属性による情報漏えいを防ぐ。
+      x-roles:
+      - STUDENT
+      x-source: BookmarkController.searchBookmark
+      x-screens:
+      - S-06
+      responses:
+        '200':
+          description: 成功
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/BookmarkResponse'
+          headers:
+            Cache-Control:
+              schema:
+                type: string
+              description: private, no-store。署名付きURLや個人別情報を共有キャッシュしない。
+        '400':
+          $ref: '#/components/responses/Error400'
+        '500':
+          $ref: '#/components/responses/Error500'
+        '401':
+          $ref: '#/components/responses/Error401'
+        '403':
+          $ref: '#/components/responses/Error403'
+      parameters:
+      - $ref: '#/components/parameters/CsrfHeader'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/StudentSearchItemRequest'
+      x-contract-status: HTTP契約は設計案
+  /student/searching-items:
+    get:
+      tags:
+      - SearchingItem
+      operationId: getSearchingItem
+      summary: 本人の遺失届一覧
+      description: 捜索中・捜索終了の両方を返し、フロントがsearchingStatusで画面を分ける。createdAt降順、同時刻id降順（提案）。
+      x-roles:
+      - STUDENT
+      x-source: SearchingItemController.getSearchingItem
+      x-screens:
+      - S-02
+      - S-05
+      responses:
+        '200':
+          description: 成功
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/SearchingItemResponse'
+        '400':
+          $ref: '#/components/responses/Error400'
+        '500':
+          $ref: '#/components/responses/Error500'
+        '401':
+          $ref: '#/components/responses/Error401'
+        '403':
+          $ref: '#/components/responses/Error403'
+      x-contract-status: HTTP契約は設計案
+    post:
+      tags:
+      - SearchingItem
+      operationId: addSearchingItem
+      summary: 遺失届登録
+      description: 本人を所有者として捜索中・終了理由nullで登録。既存拾得物との照合・通知は行わない。
+      x-roles:
+      - STUDENT
+      x-source: SearchingItemController.addSearchingItem
+      x-screens:
+      - S-03
+      responses:
+        '204':
+          description: 成功（レスポンス本文なし）
+        '400':
+          $ref: '#/components/responses/Error400'
+        '500':
+          $ref: '#/components/responses/Error500'
+        '401':
+          $ref: '#/components/responses/Error401'
+        '403':
+          $ref: '#/components/responses/Error403'
+      parameters:
+      - $ref: '#/components/parameters/CsrfHeader'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/RegisterSearchingItemRequest'
+      x-contract-status: HTTP契約は設計案
+    put:
+      tags:
+      - SearchingItem
+      operationId: editSearchingItem
+      summary: 遺失届編集
+      description: 本人かつ捜索中のみ。既存類似候補は保持し再照合・再通知しない。編集後に新規登録される拾得物から新条件を適用。
+      x-roles:
+      - STUDENT
+      x-source: SearchingItemController.editSearchingItem
+      x-screens:
+      - S-04
+      responses:
+        '204':
+          description: 成功（レスポンス本文なし）
+        '400':
+          $ref: '#/components/responses/Error400'
+        '500':
+          $ref: '#/components/responses/Error500'
+        '401':
+          $ref: '#/components/responses/Error401'
+        '403':
+          $ref: '#/components/responses/Error403'
+        '404':
+          $ref: '#/components/responses/Error404'
+        '409':
+          $ref: '#/components/responses/Error409'
+      parameters:
+      - $ref: '#/components/parameters/CsrfHeader'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/SearchingItemEditRequest'
+      x-contract-status: HTTP契約は設計案
+  /student/searching-items/finish:
+    post:
+      tags:
+      - SearchingItem
+      operationId: finishSearch
+      summary: 捜索終了
+      description: 本人かつ捜索中のみ。終了理由と捜索終了状態を同時保存。以後の照合・通知から除外し届自体は保持。
+      x-roles:
+      - STUDENT
+      x-source: SearchingItemController.finishSearch
+      x-screens:
+      - S-02
+      responses:
+        '204':
+          description: 成功（レスポンス本文なし）
+        '400':
+          $ref: '#/components/responses/Error400'
+        '500':
+          $ref: '#/components/responses/Error500'
+        '401':
+          $ref: '#/components/responses/Error401'
+        '403':
+          $ref: '#/components/responses/Error403'
+        '404':
+          $ref: '#/components/responses/Error404'
+        '409':
+          $ref: '#/components/responses/Error409'
+      parameters:
+      - name: searchingItemId
+        in: query
+        required: true
+        schema:
+          type: integer
+          format: int32
+          minimum: 1
+      - name: reasonId
+        in: query
+        required: true
+        schema:
+          type: integer
+          format: int32
+          minimum: 1
+      - $ref: '#/components/parameters/CsrfHeader'
+      x-contract-status: HTTP契約は設計案
+  /student/searching-items/restart:
+    post:
+      tags:
+      - SearchingItem
+      operationId: restartSearching
+      summary: 捜索再開
+      description: 本人かつ捜索終了のみ。捜索中へ変更し終了理由をnullに戻す。既存拾得物との再照合はしない。
+      x-roles:
+      - STUDENT
+      x-source: SearchingItemController.restartSearching
+      x-screens:
+      - S-05
+      responses:
+        '204':
+          description: 成功（レスポンス本文なし）
+        '400':
+          $ref: '#/components/responses/Error400'
+        '500':
+          $ref: '#/components/responses/Error500'
+        '401':
+          $ref: '#/components/responses/Error401'
+        '403':
+          $ref: '#/components/responses/Error403'
+        '404':
+          $ref: '#/components/responses/Error404'
+        '409':
+          $ref: '#/components/responses/Error409'
+      parameters:
+      - name: searchingItemId
+        in: query
+        required: true
+        schema:
+          type: integer
+          format: int32
+          minimum: 1
+      - $ref: '#/components/parameters/CsrfHeader'
+      x-contract-status: HTTP契約は設計案
+  /student/searching-items/similar-items:
+    get:
+      tags:
+      - SearchingItem
+      operationId: getSimilarItem
+      summary: 類似拾得物一覧
+      description: 本人の遺失届について取得。公開かつ保管中のみを返す。画像URL発行前に同条件を検証する。発行済み署名URLの即時失効は保証できず、補足書D-13で方式・TTLの決定が必要。 非公開の候補はデータを返さず、通知メールの一般的な案内のみとする（提案）。
+      x-roles:
+      - STUDENT
+      x-source: SearchingItemController.getSimilarItem
+      x-screens:
+      - S-02
+      responses:
+        '200':
+          description: 成功
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/StudentSearchItemResponse'
+          headers:
+            Cache-Control:
+              schema:
+                type: string
+              description: private, no-store。署名付きURLや個人別情報を共有キャッシュしない。
+        '400':
+          $ref: '#/components/responses/Error400'
+        '500':
+          $ref: '#/components/responses/Error500'
+        '401':
+          $ref: '#/components/responses/Error401'
+        '403':
+          $ref: '#/components/responses/Error403'
+        '404':
+          $ref: '#/components/responses/Error404'
+      parameters:
+      - name: searchingItemId
+        in: query
+        required: true
+        schema:
+          type: integer
+          format: int32
+          minimum: 1
+      x-contract-status: HTTP契約は設計案
+    delete:
+      tags:
+      - SearchingItem
+      operationId: deleteSimilarItem
+      summary: 類似候補の除外
+      description: 本人の遺失届と拾得物の関連のみ削除。元の拾得物は削除しない。既に除外済みは204（提案）。新規拾得物登録時のみ照合するため編集・再開で復活させない。
+      x-roles:
+      - STUDENT
+      x-source: SearchingItemController.deleteSimilarItem
+      x-screens:
+      - S-02
+      responses:
+        '204':
+          description: 成功（レスポンス本文なし）
+        '400':
+          $ref: '#/components/responses/Error400'
+        '500':
+          $ref: '#/components/responses/Error500'
+        '401':
+          $ref: '#/components/responses/Error401'
+        '403':
+          $ref: '#/components/responses/Error403'
+        '404':
+          $ref: '#/components/responses/Error404'
+      parameters:
+      - name: searchingItemId
+        in: query
+        required: true
+        schema:
+          type: integer
+          format: int32
+          minimum: 1
+      - name: lostItemId
+        in: query
+        required: true
+        schema:
+          type: integer
+          format: int32
+          minimum: 1
+      - $ref: '#/components/parameters/CsrfHeader'
+      x-contract-status: HTTP契約は設計案
+  /student/search-options:
+    get:
+      tags:
+      - SearchOption
+      operationId: getStudentSearchOption
+      summary: 入力・検索の選択肢取得
+      description: IDはマスターから取得し固定値を仮定しない。時間帯はフロントで0〜23を生成する。
+      x-roles:
+      - STUDENT
+      x-source: SearchOptionController.getStudentSearchOption
+      x-screens:
+      - S-01
+      - S-06
+      responses:
+        '200':
+          description: 成功
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/StudentSearchOptionResponse'
+        '400':
+          $ref: '#/components/responses/Error400'
+        '500':
+          $ref: '#/components/responses/Error500'
+        '401':
+          $ref: '#/components/responses/Error401'
+        '403':
+          $ref: '#/components/responses/Error403'
+      x-contract-status: HTTP契約は設計案
+  /admin/search-options:
+    get:
+      tags:
+      - SearchOption
+      operationId: getAdminSearchOption
+      summary: 入力・検索の選択肢取得
+      description: IDはマスターから取得し固定値を仮定しない。時間帯はフロントで0〜23を生成する。
+      x-roles:
+      - ADMIN
+      x-source: SearchOptionController.getAdminSearchOption
+      x-screens:
+      - A-02
+      - A-06
+      responses:
+        '200':
+          description: 成功
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AdminSearchOptionResponse'
+        '400':
+          $ref: '#/components/responses/Error400'
+        '500':
+          $ref: '#/components/responses/Error500'
+        '401':
+          $ref: '#/components/responses/Error401'
+        '403':
+          $ref: '#/components/responses/Error403'
+      x-contract-status: HTTP契約は設計案
+  /student/searching-items/options:
+    get:
+      tags:
+      - SearchOption
+      operationId: getSearchingItemRegisterOption
+      summary: 入力・検索の選択肢取得
+      description: IDはマスターから取得し固定値を仮定しない。時間帯はフロントで0〜23を生成する。
+      x-roles:
+      - STUDENT
+      x-source: SearchingItemController.getRegisterOption
+      x-screens:
+      - S-03
+      - S-04
+      responses:
+        '200':
+          description: 成功
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/RegisterSearchingItemOptionResponse'
+        '400':
+          $ref: '#/components/responses/Error400'
+        '500':
+          $ref: '#/components/responses/Error500'
+        '401':
+          $ref: '#/components/responses/Error401'
+        '403':
+          $ref: '#/components/responses/Error403'
+      x-contract-status: HTTP契約は設計案
+  /student/searching-items/finish-reasons:
+    get:
+      tags:
+      - SearchOption
+      operationId: getFinishReasonOption
+      summary: 入力・検索の選択肢取得
+      description: IDはマスターから取得し固定値を仮定しない。時間帯はフロントで0〜23を生成する。
+      x-roles:
+      - STUDENT
+      x-source: SearchingItemController.getFinishReasonOption
+      x-screens:
+      - S-02
+      responses:
+        '200':
+          description: 成功
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/FinishSearchReason'
+        '400':
+          $ref: '#/components/responses/Error400'
+        '500':
+          $ref: '#/components/responses/Error500'
+        '401':
+          $ref: '#/components/responses/Error401'
+        '403':
+          $ref: '#/components/responses/Error403'
+      x-contract-status: HTTP契約は設計案
+  /admin/lost-items/options:
+    get:
+      tags:
+      - SearchOption
+      operationId: getLostItemRegisterOption
+      summary: 入力・検索の選択肢取得
+      description: IDはマスターから取得し固定値を仮定しない。時間帯はフロントで0〜23を生成する。
+      x-roles:
+      - ADMIN
+      x-source: ManageLostItemController.getRegisterOption
+      x-screens:
+      - A-01
+      - A-03
+      responses:
+        '200':
+          description: 成功
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/RegisterLostItemOptionResponse'
+        '400':
+          $ref: '#/components/responses/Error400'
+        '500':
+          $ref: '#/components/responses/Error500'
+        '401':
+          $ref: '#/components/responses/Error401'
+        '403':
+          $ref: '#/components/responses/Error403'
+      x-contract-status: HTTP契約は設計案
+  /admin/lost-items/search:
+    post:
+      tags:
+      - AdminSearchItem
+      operationId: adminSearchLostItems
+      summary: 管理者の拾得物検索
+      description: 公開設定・状態を問わず検索。lostItemId指定時は他条件を無視する。項目間はAND、サブカテゴリ・色の配列内はOR。空配列/nullの単項目は条件なし。サブカテゴリ指定時はcategoryId必須で所属も検証。
+        全件配列を返す。画面のページサイズ切替はフロントで実行（暫定）。
+      x-roles:
+      - ADMIN
+      x-source: AdminSearchItemController.searchLostItems
+      x-screens:
+      - A-02
+      responses:
+        '200':
+          description: 成功
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/AdminSearchItemResponse'
+          headers:
+            Cache-Control:
+              schema:
+                type: string
+              description: private, no-store。署名付きURLや個人別情報を共有キャッシュしない。
+        '400':
+          $ref: '#/components/responses/Error400'
+        '500':
+          $ref: '#/components/responses/Error500'
+        '401':
+          $ref: '#/components/responses/Error401'
+        '403':
+          $ref: '#/components/responses/Error403'
+      parameters:
+      - $ref: '#/components/parameters/CsrfHeader'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/AdminSearchItemRequest'
+      x-contract-status: HTTP契約は設計案
+  /admin/lost-items/recent:
+    get:
+      tags:
+      - AdminSearchItem
+      operationId: adminSearchRecentLostItems
+      summary: 管理者の最近の拾得物
+      description: 全状態・公開設定の対象をcreated_at降順、同時刻id降順で返す（順序は提案）。
+      x-roles:
+      - ADMIN
+      x-source: AdminSearchItemController.searchRecentLostItems
+      x-screens:
+      - A-02
+      responses:
+        '200':
+          description: 成功
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/AdminSearchItemResponse'
+          headers:
+            Cache-Control:
+              schema:
+                type: string
+              description: private, no-store。署名付きURLや個人別情報を共有キャッシュしない。
+        '400':
+          $ref: '#/components/responses/Error400'
+        '500':
+          $ref: '#/components/responses/Error500'
+        '401':
+          $ref: '#/components/responses/Error401'
+        '403':
+          $ref: '#/components/responses/Error403'
+      parameters:
+      - name: limit
+        in: query
+        required: false
+        schema:
+          type: integer
+          format: int32
+          minimum: 1
+          default: 20
+        description: 新しい登録順の取得件数。上限は未確定。
+      x-contract-status: HTTP契約は設計案
+  /admin/lost-items/detail:
+    get:
+      tags:
+      - AdminSearchItem
+      operationId: searchLostItemDetail
+      summary: 管理者向け拾得物詳細
+      description: 全状態を取得。未返却ならreturnInfo=null。
+      x-roles:
+      - ADMIN
+      x-source: AdminSearchItemController.searchLostItemDetail
+      x-screens:
+      - A-03
+      - A-04
+      responses:
+        '200':
+          description: 成功
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AdminSearchItemDetailResponse'
+          headers:
+            Cache-Control:
+              schema:
+                type: string
+              description: private, no-store。署名付きURLや個人別情報を共有キャッシュしない。
+        '400':
+          $ref: '#/components/responses/Error400'
+        '500':
+          $ref: '#/components/responses/Error500'
+        '401':
+          $ref: '#/components/responses/Error401'
+        '403':
+          $ref: '#/components/responses/Error403'
+        '404':
+          $ref: '#/components/responses/Error404'
+      parameters:
+      - name: lostItemId
+        in: query
+        required: true
+        schema:
+          type: integer
+          format: int32
+          minimum: 1
+      x-contract-status: HTTP契約は設計案
+  /admin/student-view/lost-items/search:
+    post:
+      tags:
+      - AdminSearchItem
+      operationId: searchLostItemsAsStudent
+      summary: 学生公開画面の検索プレビュー
+      description: 公開かつ保管中のみを返す。画像URL発行前に同条件を検証する。発行済み署名URLの即時失効は保証できず、補足書D-13で方式・TTLの決定が必要。 ブックマーク操作は不可、isBookmarked=false。
+      x-roles:
+      - ADMIN
+      x-source: AdminSearchItemController.searchLostItemsAsStudent
+      x-screens:
+      - A-06
+      responses:
+        '200':
+          description: 成功
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/StudentSearchItemResponse'
+          headers:
+            Cache-Control:
+              schema:
+                type: string
+              description: private, no-store。署名付きURLや個人別情報を共有キャッシュしない。
+        '400':
+          $ref: '#/components/responses/Error400'
+        '500':
+          $ref: '#/components/responses/Error500'
+        '401':
+          $ref: '#/components/responses/Error401'
+        '403':
+          $ref: '#/components/responses/Error403'
+      parameters:
+      - $ref: '#/components/parameters/CsrfHeader'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/StudentSearchItemRequest'
+      x-contract-status: HTTP契約は設計案
+  /admin/student-view/lost-items/recent:
+    get:
+      tags:
+      - AdminSearchItem
+      operationId: searchRecentLostItemsAsStudent
+      summary: 学生公開画面の最近の拾得物
+      description: 公開かつ保管中のみを返す。画像URL発行前に同条件を検証する。発行済み署名URLの即時失効は保証できず、補足書D-13で方式・TTLの決定が必要。 isBookmarked=false。
+      x-roles:
+      - ADMIN
+      x-source: AdminSearchItemController.searchRecentLostItemsAsStudent
+      x-screens:
+      - A-06
+      responses:
+        '200':
+          description: 成功
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/StudentSearchItemResponse'
+          headers:
+            Cache-Control:
+              schema:
+                type: string
+              description: private, no-store。署名付きURLや個人別情報を共有キャッシュしない。
+        '400':
+          $ref: '#/components/responses/Error400'
+        '500':
+          $ref: '#/components/responses/Error500'
+        '401':
+          $ref: '#/components/responses/Error401'
+        '403':
+          $ref: '#/components/responses/Error403'
+      parameters:
+      - name: limit
+        in: query
+        required: false
+        schema:
+          type: integer
+          format: int32
+          minimum: 1
+          default: 20
+        description: 新しい登録順の取得件数。上限は未確定。
+      x-contract-status: HTTP契約は設計案
+  /admin/lost-items:
+    post:
+      tags:
+      - ManageLostItem
+      operationId: addLostItem
+      summary: 拾得物登録
+      description: 登録時にNo.と受付日時/日付を自動生成、状態は保管中。カテゴリ・サブカテゴリ/色・場所の所属と写真を検証。新規登録時のみ捜索中の遺失届へ照合。カテゴリ一致、サブカテゴリ指定時一致、色指定時は1色以上一致。未指定条件は除外。該当する学生へ同じ組で重複しない通知を行う。メール失敗は登録済みデータを取り消さない（再送方式は未確定）。
+      x-roles:
+      - ADMIN
+      x-source: ManageLostItemController.addLostItem
+      x-screens:
+      - A-01
+      responses:
+        '201':
+          description: 成功
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/LostItemIdResponse'
+        '400':
+          $ref: '#/components/responses/Error400'
+        '500':
+          $ref: '#/components/responses/Error500'
+        '401':
+          $ref: '#/components/responses/Error401'
+        '403':
+          $ref: '#/components/responses/Error403'
+        '413':
+          $ref: '#/components/responses/Error413'
+        '415':
+          $ref: '#/components/responses/Error415'
+      parameters:
+      - $ref: '#/components/parameters/CsrfHeader'
+      requestBody:
+        required: true
+        content:
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/AddLostItemRequest'
+            encoding:
+              image:
+                contentType: image/jpeg, image/png
+                style: form
+                explode: true
+              colorIds:
+                style: form
+                explode: true
+      x-contract-status: HTTP契約は設計案
+    put:
+      tags:
+      - ManageLostItem
+      operationId: editLostItem
+      summary: 拾得物編集・状態訂正
+      description: 更新確定時に状態遷移を再検証。状態の維持、または保管中/処分予定への変更のみ可。返却済み/処分済みへの新規遷移は専用操作を使用。関連情報クリアは一括実行。受付日/No.は編集不可。再照合・通知はしない。
+      x-roles:
+      - ADMIN
+      x-source: ManageLostItemController.editLostItem
+      x-screens:
+      - A-03
+      responses:
+        '204':
+          description: 成功（レスポンス本文なし）
+        '400':
+          $ref: '#/components/responses/Error400'
+        '500':
+          $ref: '#/components/responses/Error500'
+        '401':
+          $ref: '#/components/responses/Error401'
+        '403':
+          $ref: '#/components/responses/Error403'
+        '404':
+          $ref: '#/components/responses/Error404'
+        '409':
+          $ref: '#/components/responses/Error409'
+        '413':
+          $ref: '#/components/responses/Error413'
+        '415':
+          $ref: '#/components/responses/Error415'
+      parameters:
+      - $ref: '#/components/parameters/CsrfHeader'
+      requestBody:
+        required: true
+        content:
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/EditLostItemRequest'
+            encoding:
+              image:
+                contentType: image/jpeg, image/png
+                style: form
+                explode: true
+              colorIds:
+                style: form
+                explode: true
+      x-contract-status: HTTP契約は設計案
+  /admin/lost-items/return:
+    post:
+      tags:
+      - ManageLostItem
+      operationId: returnLostItem
+      summary: 拾得物の返却確定
+      description: 保管中/処分予定のみ。担当者が実物と本人確認を済ませてから送信。返却先学籍番号・返却時氏名・扱者・自動返却日時と返却済み状態を同一トランザクションで保存。重複返却は409。QRは入力補助であり所有権の証明ではない。
+      x-roles:
+      - ADMIN
+      x-source: ManageLostItemController.returnLostItem
+      x-screens:
+      - A-04
+      responses:
+        '204':
+          description: 成功（レスポンス本文なし）
+        '400':
+          $ref: '#/components/responses/Error400'
+        '500':
+          $ref: '#/components/responses/Error500'
+        '401':
+          $ref: '#/components/responses/Error401'
+        '403':
+          $ref: '#/components/responses/Error403'
+        '404':
+          $ref: '#/components/responses/Error404'
+        '409':
+          $ref: '#/components/responses/Error409'
+      parameters:
+      - $ref: '#/components/parameters/CsrfHeader'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ReturnItemRequest'
+      x-contract-status: HTTP契約は設計案
+  /admin/lost-items/disposable:
+    get:
+      tags:
+      - ManageLostItem
+      operationId: getScheduledDisposableItems
+      summary: 処分予定一覧
+      description: 処分予定のみ。画面の全選択・選択解除と並び替えはフロントで行う。
+      x-roles:
+      - ADMIN
+      x-source: ManageLostItemController.getScheduledDisposableItems
+      x-screens:
+      - A-05
+      responses:
+        '200':
+          description: 成功
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/DisposableItemResponse'
+        '400':
+          $ref: '#/components/responses/Error400'
+        '500':
+          $ref: '#/components/responses/Error500'
+        '401':
+          $ref: '#/components/responses/Error401'
+        '403':
+          $ref: '#/components/responses/Error403'
+      x-contract-status: HTTP契約は設計案
+  /admin/lost-items/dispose:
+    post:
+      tags:
+      - ManageLostItem
+      operationId: disposeItems
+      summary: 選択した拾得物の処分確定
+      description: 1件以上の処分予定を処分済みに変更し日時を自動記録。全件を同一トランザクションで処理。1件でも状態競合なら409で全件変更なし。履歴は削除しない。確認ダイアログ確定後のみ呼ぶ。
+      x-roles:
+      - ADMIN
+      x-source: ManageLostItemController.disposeItems
+      x-screens:
+      - A-05
+      responses:
+        '204':
+          description: 成功（レスポンス本文なし）
+        '400':
+          $ref: '#/components/responses/Error400'
+        '500':
+          $ref: '#/components/responses/Error500'
+        '401':
+          $ref: '#/components/responses/Error401'
+        '403':
+          $ref: '#/components/responses/Error403'
+        '404':
+          $ref: '#/components/responses/Error404'
+        '409':
+          $ref: '#/components/responses/Error409'
+      parameters:
+      - name: lostItemIds
+        in: query
+        required: true
+        schema:
+          type: array
+          items:
+            type: integer
+            format: int32
+            minimum: 1
+          minItems: 1
+          uniqueItems: true
+        description: '同名クエリを反復。例: lostItemIds=1&lostItemIds=2'
+        style: form
+        explode: true
+      - $ref: '#/components/parameters/CsrfHeader'
+      x-contract-status: HTTP契約は設計案
+components:
+  securitySchemes:
+    sessionCookie:
+      type: apiKey
+      in: cookie
+      name: JSESSIONID
+      description: '提案: Spring Securityのサーバーセッション。CookieはSecure/HttpOnly/SameSite=Lax、Path=/。管理者は無操作1時間で失効。学生有効期限は未確定。'
+  parameters:
+    CsrfHeader:
+      name: X-CSRF-TOKEN
+      in: header
+      required: true
+      schema:
+        type: string
+        minLength: 1
+      description: GET /auth/csrfで取得。ログイン後は再取得する。ログインを含むすべての更新操作で必要。
+  schemas:
+    Category:
+      type: object
+      additionalProperties: false
+      properties:
+        id:
+          type: integer
+          format: int32
+          minimum: 1
+        name:
+          type: string
+          minLength: 1
+          maxLength: 50
+      required:
+      - id
+      - name
+    Color:
+      type: object
+      additionalProperties: false
+      properties:
+        id:
+          type: integer
+          format: int32
+          minimum: 1
+        name:
+          type: string
+          minLength: 1
+          maxLength: 20
+      required:
+      - id
+      - name
+    Building:
+      type: object
+      additionalProperties: false
+      properties:
+        id:
+          type: integer
+          format: int32
+          minimum: 1
+        name:
+          type: string
+          minLength: 1
+          maxLength: 10
+      required:
+      - id
+      - name
+    Subcategory:
+      type: object
+      additionalProperties: false
+      properties:
+        id:
+          type: integer
+          format: int32
+          minimum: 1
+        categoryId:
+          type: integer
+          format: int32
+          minimum: 1
+        name:
+          type: string
+          minLength: 1
+          maxLength: 50
+      required:
+      - id
+      - categoryId
+      - name
+    Floor:
+      type: object
+      additionalProperties: false
+      properties:
+        id:
+          type: integer
+          format: int32
+          minimum: 1
+        name:
+          type: string
+          minLength: 1
+          maxLength: 10
+        buildingId:
+          type: integer
+          format: int32
+          minimum: 1
+      required:
+      - id
+      - name
+      - buildingId
+    FinishSearchReason:
+      type: object
+      additionalProperties: false
+      properties:
+        reasonId:
+          type: integer
+          format: int32
+          minimum: 1
+        reason:
+          type: string
+      required:
+      - reasonId
+      - reason
+    ItemStatus:
+      type: string
+      enum:
+      - 保管中
+      - 返却済み
+      - 処分予定
+      - 処分済み
+    SearchingStatus:
+      type: string
+      enum:
+      - 捜索中
+      - 捜索終了
+    UserInfo:
+      type: object
+      additionalProperties: false
+      properties:
+        name:
+          type: string
+          minLength: 1
+          maxLength: 20
+        studentId:
+          type: string
+          minLength: 1
+          maxLength: 10
+          example: 24fi001
+      required:
+      - name
+      - studentId
+    StudentLoginRequest:
+      type: object
+      additionalProperties: false
+      properties:
+        studentId:
+          type: string
+          minLength: 1
+          maxLength: 10
+          example: 24fi001
+        password:
+          type: string
+          minLength: 1
+          format: password
+          writeOnly: true
+      required:
+      - studentId
+      - password
+    AdminLoginRequest:
+      type: object
+      additionalProperties: false
+      properties:
+        pin:
+          type: string
+          pattern: ^[0-9]{6}$
+          minLength: 6
+          maxLength: 6
+          format: password
+          writeOnly: true
+          description: 先頭の0を保持する6桁の文字列。adminIdの入力は求めない。
+      required:
+      - pin
+    CsrfTokenResponse:
+      type: object
+      additionalProperties: false
+      properties:
+        headerName:
+          type: string
+          enum:
+          - X-CSRF-TOKEN
+        token:
+          type: string
+          minLength: 1
+      required:
+      - headerName
+      - token
+    ErrorResponse:
+      type: object
+      additionalProperties: false
+      properties:
+        code:
+          type: string
+          example: VALIDATION_ERROR
+        message:
+          type: string
+          example: 入力内容を確認してください。
+        fieldErrors:
+          type: array
+          items:
+            type: object
+            additionalProperties: false
+            properties:
+              field:
+                type: string
+              message:
+                type: string
+            required:
+            - field
+            - message
+      required:
+      - code
+      - message
+      - fieldErrors
+    StudentSearchItemRequest:
+      type: object
+      additionalProperties: false
+      properties:
+        lostItemId:
+          type: integer
+          format: int32
+          minimum: 1
+          nullable: true
+        categoryId:
+          type: integer
+          format: int32
+          minimum: 1
+          nullable: true
+        subcategoryIds:
+          type: array
+          items:
+            type: integer
+            format: int32
+            minimum: 1
+          uniqueItems: true
+          default: []
+        colorIds:
+          type: array
+          items:
+            type: integer
+            format: int32
+            minimum: 1
+          uniqueItems: true
+          default: []
+      description: lostItemId指定時は他条件を無視する。項目間はAND、サブカテゴリ・色の配列内はOR。空配列/nullの単項目は条件なし。サブカテゴリ指定時はcategoryId必須で所属も検証。
+        学生検索と管理者の学生表示検索では、lostItemIdがない場合categoryId必須（条件付き必須）。ブックマーク検索ではcategoryId省略可。
+      example:
+        categoryId: 1
+        subcategoryIds:
+        - 2
+        colorIds:
+        - 1
+        - 3
+    AdminSearchItemRequest:
+      type: object
+      additionalProperties: false
+      properties:
+        lostItemId:
+          type: integer
+          format: int32
+          minimum: 1
+          nullable: true
+        categoryId:
+          type: integer
+          format: int32
+          minimum: 1
+          nullable: true
+        subcategoryIds:
+          type: array
+          items:
+            type: integer
+            format: int32
+            minimum: 1
+          uniqueItems: true
+          default: []
+        colorIds:
+          type: array
+          items:
+            type: integer
+            format: int32
+            minimum: 1
+          uniqueItems: true
+          default: []
+        foundDay:
+          type: string
+          nullable: true
+          format: date
+          example: '2026-10-21'
+        buildingId:
+          type: integer
+          format: int32
+          minimum: 1
+          nullable: true
+        floor:
+          type: integer
+          format: int32
+          minimum: 1
+          nullable: true
+          description: クラス図の名前を維持。floors.idを指定。buildingIdも必須。
+        isPublic:
+          type: boolean
+          nullable: true
+        itemStatus:
+          type: string
+          nullable: true
+          enum:
+          - 保管中
+          - 返却済み
+          - 処分予定
+          - 処分済み
+      description: lostItemId指定時は他条件を無視する。項目間はAND、サブカテゴリ・色の配列内はOR。空配列/nullの単項目は条件なし。サブカテゴリ指定時はcategoryId必須で所属も検証。
+        全条件省略時は全件。floorは指定buildingIdに所属すること。
+    StudentSearchItemResponse:
+      type: object
+      additionalProperties: false
+      properties:
+        lostItemId:
+          type: integer
+          format: int32
+          minimum: 1
+        category:
+          $ref: '#/components/schemas/Category'
+        subcategory:
+          type: object
+          additionalProperties: false
+          properties:
+            id:
+              type: integer
+              format: int32
+              minimum: 1
+            categoryId:
+              type: integer
+              format: int32
+              minimum: 1
+            name:
+              type: string
+              minLength: 1
+              maxLength: 50
+          required:
+          - id
+          - categoryId
+          - name
+          nullable: true
+        colors:
+          type: array
+          items:
+            $ref: '#/components/schemas/Color'
+        imageUrls:
+          type: array
+          items:
+            type: string
+            description: ImageUrlServiceが生成するS3のGET署名付きURL。期限切れ時は元の一覧・詳細APIを再取得する。
+            example: https://example-bucket.s3.ap-northeast-1.amazonaws.com/lost-items/1/photo.jpg?X-Amz-Signature=example
+            format: uri
+          minItems: 1
+        isBookmarked:
+          type: boolean
+      required:
+      - lostItemId
+      - category
+      - subcategory
+      - colors
+      - imageUrls
+      - isBookmarked
+      description: 公開かつ保管中のみ。拾得日時・場所・受付日・返却情報は含めない。管理者の学生表示ではisBookmarked=false。
+    BookmarkResponse:
+      type: object
+      additionalProperties: false
+      properties:
+        lostItemId:
+          type: integer
+          format: int32
+          minimum: 1
+        category:
+          type: object
+          additionalProperties: false
+          properties:
+            id:
+              type: integer
+              format: int32
+              minimum: 1
+            name:
+              type: string
+              minLength: 1
+              maxLength: 50
+          required:
+          - id
+          - name
+          nullable: true
+        subcategory:
+          type: object
+          additionalProperties: false
+          properties:
+            id:
+              type: integer
+              format: int32
+              minimum: 1
+            categoryId:
+              type: integer
+              format: int32
+              minimum: 1
+            name:
+              type: string
+              minLength: 1
+              maxLength: 50
+          required:
+          - id
+          - categoryId
+          - name
+          nullable: true
+        colors:
+          type: array
+          items:
+            $ref: '#/components/schemas/Color'
+        imageUrls:
+          type: array
+          items:
+            type: string
+            format: uri
+            description: ImageUrlServiceが生成するS3のGET署名付きURL。期限切れ時は元の一覧・詳細APIを再取得する。
+            example: https://example-bucket.s3.ap-northeast-1.amazonaws.com/lost-items/1/photo.jpg?X-Amz-Signature=example
+        createdAt:
+          type: string
+          format: date-time
+          example: '2026-10-21T10:00:00+09:00'
+        isAvailable:
+          type: boolean
+        message:
+          type: string
+          nullable: true
+      required:
+      - lostItemId
+      - category
+      - subcategory
+      - colors
+      - imageUrls
+      - createdAt
+      - isAvailable
+      - message
+      description: '設計補完: 閲覧不可の場合isAvailable=false、category/subcategory=null、colors/imageUrls=[]、message=現在閲覧できません。lostItemIdは本人の解除操作にのみ使用し、画面に表示しない。createdAtはbookmarks.created_at。非公開情報を絞り込みから推測させないため、条件指定時は閲覧不可行を除外する。'
+      example:
+        lostItemId: 1
+        category: null
+        subcategory: null
+        colors: []
+        createdAt: '2026-10-21T10:00:00+09:00'
+        isAvailable: false
+        message: 現在閲覧できません
+        imageUrls: []
+      x-design-extension:
+      - isAvailable
+      - message
+    RegisterSearchingItemRequest:
+      type: object
+      additionalProperties: false
+      properties:
+        categoryId:
+          type: integer
+          format: int32
+          minimum: 1
+        subcategoryId:
+          type: integer
+          format: int32
+          minimum: 1
+          nullable: true
+        colorIds:
+          type: array
+          items:
+            type: integer
+            format: int32
+            minimum: 1
+          uniqueItems: true
+          default: []
+        memo:
+          type: string
+          nullable: true
+        buildingId:
+          type: integer
+          format: int32
+          minimum: 1
+          nullable: true
+        floorId:
+          type: integer
+          format: int32
+          minimum: 1
+          nullable: true
+        lostPlace:
+          type: string
+          nullable: true
+          maxLength: 50
+        lostDate:
+          type: string
+          nullable: true
+          format: date
+          example: '2026-10-21'
+      required:
+      - categoryId
+      description: カテゴリとサブカテゴリ、号館と階の所属を検証。floorId指定時はbuildingId必須。カテゴリ以外の単項目は省略/null可。色は0個以上。lostDateのDB保存先は要確認（D-02）。
+      example:
+        categoryId: 1
+        subcategoryId: null
+        colorIds: []
+        memo: 黒いストラップ付き
+        buildingId: 1
+        floorId: null
+        lostPlace: null
+        lostDate: '2026-10-20'
+    SearchingItemEditRequest:
+      type: object
+      additionalProperties: false
+      properties:
+        id:
+          type: integer
+          format: int32
+          minimum: 1
+        categoryId:
+          type: integer
+          format: int32
+          minimum: 1
+        subcategoryId:
+          type: integer
+          format: int32
+          minimum: 1
+          nullable: true
+        colorIds:
+          type: array
+          items:
+            type: integer
+            format: int32
+            minimum: 1
+          uniqueItems: true
+          default: []
+        memo:
+          type: string
+          nullable: true
+        buildingId:
+          type: integer
+          format: int32
+          minimum: 1
+          nullable: true
+        floorId:
+          type: integer
+          format: int32
+          minimum: 1
+          nullable: true
+        lostPlace:
+          type: string
+          nullable: true
+          maxLength: 50
+        lostDate:
+          type: string
+          nullable: true
+          format: date
+          example: '2026-10-21'
+      required:
+      - id
+      - categoryId
+      description: カテゴリとサブカテゴリ、号館と階の所属を検証。floorId指定時はbuildingId必須。カテゴリ以外の単項目は省略/null可。色は0個以上。lostDateのDB保存先は要確認（D-02）。
+        全項目置換。任意項目の省略/nullは消去、colorIds省略は空配列。捜索中のみ編集可。
+    SearchingItemResponse:
+      type: object
+      additionalProperties: false
+      properties:
+        id:
+          type: integer
+          format: int32
+          minimum: 1
+        category:
+          $ref: '#/components/schemas/Category'
+        subcategory:
+          type: object
+          additionalProperties: false
+          properties:
+            id:
+              type: integer
+              format: int32
+              minimum: 1
+            categoryId:
+              type: integer
+              format: int32
+              minimum: 1
+            name:
+              type: string
+              minLength: 1
+              maxLength: 50
+          required:
+          - id
+          - categoryId
+          - name
+          nullable: true
+        colors:
+          type: array
+          items:
+            $ref: '#/components/schemas/Color'
+        memo:
+          type: string
+          nullable: true
+        building:
+          type: object
+          additionalProperties: false
+          properties:
+            id:
+              type: integer
+              format: int32
+              minimum: 1
+            name:
+              type: string
+              minLength: 1
+              maxLength: 10
+          required:
+          - id
+          - name
+          nullable: true
+        floor:
+          type: object
+          additionalProperties: false
+          properties:
+            id:
+              type: integer
+              format: int32
+              minimum: 1
+            name:
+              type: string
+              minLength: 1
+              maxLength: 10
+            buildingId:
+              type: integer
+              format: int32
+              minimum: 1
+          required:
+          - id
+          - name
+          - buildingId
+          nullable: true
+        lostPlace:
+          type: string
+          nullable: true
+          maxLength: 50
+        createdAt:
+          type: string
+          format: date-time
+          example: '2026-10-21T10:00:00+09:00'
+        updatedAt:
+          type: string
+          format: date-time
+          example: '2026-10-21T10:00:00+09:00'
+        searchingStatus:
+          $ref: '#/components/schemas/SearchingStatus'
+        finishSearchReason:
+          type: object
+          additionalProperties: false
+          properties:
+            reasonId:
+              type: integer
+              format: int32
+              minimum: 1
+            reason:
+              type: string
+          required:
+          - reasonId
+          - reason
+          nullable: true
+        lostDate:
+          type: string
+          nullable: true
+          format: date
+          example: '2026-10-21'
+      required:
+      - id
+      - category
+      - subcategory
+      - colors
+      - memo
+      - building
+      - floor
+      - lostPlace
+      - createdAt
+      - updatedAt
+      - searchingStatus
+      - finishSearchReason
+      - lostDate
+      description: 本人の遺失届のみ。捜索中ならfinishSearchReason=null、捜索終了なら理由必須。
+    StudentSearchOptionResponse:
+      type: object
+      additionalProperties: false
+      properties:
+        categories:
+          type: array
+          items:
+            $ref: '#/components/schemas/Category'
+        subcategories:
+          type: array
+          items:
+            $ref: '#/components/schemas/Subcategory'
+        colors:
+          type: array
+          items:
+            $ref: '#/components/schemas/Color'
+      required:
+      - categories
+      - subcategories
+      - colors
+    AdminSearchOptionResponse:
+      type: object
+      additionalProperties: false
+      properties:
+        categories:
+          type: array
+          items:
+            $ref: '#/components/schemas/Category'
+        subcategories:
+          type: array
+          items:
+            $ref: '#/components/schemas/Subcategory'
+        colors:
+          type: array
+          items:
+            $ref: '#/components/schemas/Color'
+        buildings:
+          type: array
+          items:
+            $ref: '#/components/schemas/Building'
+        floors:
+          type: array
+          items:
+            $ref: '#/components/schemas/Floor'
+      required:
+      - categories
+      - subcategories
+      - colors
+      - buildings
+      - floors
+    RegisterSearchingItemOptionResponse:
+      type: object
+      additionalProperties: false
+      properties:
+        categories:
+          type: array
+          items:
+            $ref: '#/components/schemas/Category'
+        subcategories:
+          type: array
+          items:
+            $ref: '#/components/schemas/Subcategory'
+        colors:
+          type: array
+          items:
+            $ref: '#/components/schemas/Color'
+        buildings:
+          type: array
+          items:
+            $ref: '#/components/schemas/Building'
+        floors:
+          type: array
+          items:
+            $ref: '#/components/schemas/Floor'
+      required:
+      - categories
+      - subcategories
+      - colors
+      - buildings
+      - floors
+    RegisterLostItemOptionResponse:
+      type: object
+      additionalProperties: false
+      properties:
+        categories:
+          type: array
+          items:
+            $ref: '#/components/schemas/Category'
+        subcategories:
+          type: array
+          items:
+            $ref: '#/components/schemas/Subcategory'
+        colors:
+          type: array
+          items:
+            $ref: '#/components/schemas/Color'
+        buildings:
+          type: array
+          items:
+            $ref: '#/components/schemas/Building'
+        floors:
+          type: array
+          items:
+            $ref: '#/components/schemas/Floor'
+        foundTime:
+          type: integer
+          format: int32
+          minimum: 0
+          maximum: 23
+          nullable: true
+          example: null
+          description: クラス図の項目を維持。選択肢としての意味は未定。暫定案ではnullを返し、0〜23の時間選択肢はフロントで生成する。
+      required:
+      - categories
+      - subcategories
+      - colors
+      - buildings
+      - floors
+      - foundTime
+      description: クラス図の全項目を保持。foundTimeの暫定値はnull。時間選択肢はフロント生成（D-05）。
+    AddLostItemRequest:
+      type: object
+      additionalProperties: false
+      properties:
+        categoryId:
+          type: integer
+          format: int32
+          minimum: 1
+        subcategoryId:
+          type: integer
+          format: int32
+          minimum: 1
+          nullable: true
+        colorIds:
+          type: array
+          items:
+            type: integer
+            format: int32
+            minimum: 1
+          uniqueItems: true
+          maxItems: 3
+          default: []
+        foundDay:
+          type: string
+          format: date
+          example: '2026-10-21'
+        foundTime:
+          type: integer
+          format: int32
+          minimum: 0
+          maximum: 23
+          nullable: true
+          example: 9
+          description: 拾得時間帯の開始時。9は09:00〜10:00、23は23:00〜24:00。未指定はnull。DB found_time_slotに対応。
+        buildingId:
+          type: integer
+          format: int32
+          minimum: 1
+        floorId:
+          type: integer
+          format: int32
+          minimum: 1
+          nullable: true
+        isPublic:
+          type: boolean
+          default: false
+        foundPlace:
+          type: string
+          nullable: true
+          maxLength: 50
+        image:
+          type: array
+          items:
+            type: string
+            format: binary
+          minItems: 1
+      required:
+      - categoryId
+      - foundDay
+      - buildingId
+      - image
+      description: multipart/form-data。imageは同名パートを繰り返す。色0〜3個、写真1枚以上。任意の数値・日付はパートを省略し、文字列nullは送らない。floorIdは現在のクラス図どおりInteger相当。
+    EditLostItemRequest:
+      type: object
+      additionalProperties: false
+      properties:
+        categoryId:
+          type: integer
+          format: int32
+          minimum: 1
+        subcategoryId:
+          type: integer
+          format: int32
+          minimum: 1
+          nullable: true
+        colorIds:
+          type: array
+          items:
+            type: integer
+            format: int32
+            minimum: 1
+          uniqueItems: true
+          maxItems: 3
+          default: []
+        foundDay:
+          type: string
+          format: date
+          example: '2026-10-21'
+        foundTime:
+          type: integer
+          format: int32
+          minimum: 0
+          maximum: 23
+          nullable: true
+          example: 9
+          description: 拾得時間帯の開始時。9は09:00〜10:00、23は23:00〜24:00。未指定はnull。DB found_time_slotに対応。
+        buildingId:
+          type: integer
+          format: int32
+          minimum: 1
+        floorId:
+          type: integer
+          format: int32
+          minimum: 1
+          nullable: true
+        isPublic:
+          type: boolean
+        foundPlace:
+          type: string
+          nullable: true
+          maxLength: 50
+        image:
+          type: array
+          items:
+            type: string
+            format: binary
+          description: 追加する写真のみ。省略時は追加なし。既存写真を置換しない。
+        lostItemId:
+          type: integer
+          format: int32
+          minimum: 1
+        itemStatus:
+          $ref: '#/components/schemas/ItemStatus'
+        deleteImagePath:
+          type: string
+          nullable: true
+          description: '設計案: 管理者詳細のimageUrlsから選んだ署名付きURLを1件送る。サーバーはURLを取得せず、許可したS3ホスト・バケット・形式のみ解析し、オブジェクトキーとlostItemIdの所属をDB照合する。署名クエリや期限は画像の識別に使わず、任意URLや任意パスの削除はしない。未指定は削除なし。画像ID方式への変更は本仕様では未採用。'
+      required:
+      - lostItemId
+      - categoryId
+      - foundDay
+      - buildingId
+      - isPublic
+      - itemStatus
+      description: 'multipart/form-data。メタデータは全置換、任意項目省略は消去、色省略は空配列。写真は追加/削除差分で、更新後1枚以上必須。状態が同じなら全状態の編集可。状態を変更する場合の変更先は保管中/処分予定のみ。返却済みからの訂正は返却記録を、処分済みからの訂正は処分日時を同一トランザクションでクリア。
+        クラス図のfloorId: integerはInteger相当として解釈。DB確定後にS3削除を行い、失敗分は永続化した削除予定から再試行する案。'
+    LostItemIdResponse:
+      type: object
+      additionalProperties: false
+      properties:
+        lostItemId:
+          type: integer
+          format: int32
+          minimum: 1
+          example: 1
+      required:
+      - lostItemId
+    ReturnItemRequest:
+      type: object
+      additionalProperties: false
+      properties:
+        lostItemId:
+          type: integer
+          format: int32
+          minimum: 1
+        studentId:
+          type: string
+          minLength: 1
+          maxLength: 10
+          example: 24fi001
+        studentName:
+          type: string
+          minLength: 1
+          maxLength: 20
+        adminName:
+          type: string
+          minLength: 1
+          maxLength: 20
+      required:
+      - lostItemId
+      - studentId
+      - studentName
+      - adminName
+      description: 窓口本人確認後に送信。studentNameは返却時点の氏名として保存する。DB保存先はD-03参照。adminNameは担当者名。
+      example:
+        lostItemId: 1
+        studentId: 24fi001
+        studentName: 山田 太郎
+        adminName: 厚生 花子
+    ReturnedInfo:
+      type: object
+      additionalProperties: false
+      properties:
+        studentId:
+          type: string
+          minLength: 1
+          maxLength: 10
+          example: 24fi001
+        studentName:
+          type: string
+          maxLength: 20
+        adminName:
+          type: string
+          maxLength: 20
+      required:
+      - studentId
+      - studentName
+      - adminName
+    AdminSearchItemResponse:
+      type: object
+      additionalProperties: false
+      properties:
+        lostItemId:
+          type: integer
+          format: int32
+          minimum: 1
+        category:
+          $ref: '#/components/schemas/Category'
+        subcategory:
+          type: object
+          additionalProperties: false
+          properties:
+            id:
+              type: integer
+              format: int32
+              minimum: 1
+            categoryId:
+              type: integer
+              format: int32
+              minimum: 1
+            name:
+              type: string
+              minLength: 1
+              maxLength: 50
+          required:
+          - id
+          - categoryId
+          - name
+          nullable: true
+        colors:
+          type: array
+          items:
+            $ref: '#/components/schemas/Color'
+        foundDay:
+          type: string
+          format: date
+          example: '2026-10-21'
+        building:
+          $ref: '#/components/schemas/Building'
+        floor:
+          type: object
+          additionalProperties: false
+          properties:
+            id:
+              type: integer
+              format: int32
+              minimum: 1
+            name:
+              type: string
+              minLength: 1
+              maxLength: 10
+            buildingId:
+              type: integer
+              format: int32
+              minimum: 1
+          required:
+          - id
+          - name
+          - buildingId
+          nullable: true
+        foundPlace:
+          type: string
+          nullable: true
+          maxLength: 50
+        imageUrl:
+          type: string
+          description: ImageUrlServiceが生成するS3のGET署名付きURL。期限切れ時は元の一覧・詳細APIを再取得する。
+          format: uri
+          example: https://example-bucket.s3.ap-northeast-1.amazonaws.com/lost-items/1/photo.jpg?X-Amz-Signature=example
+      required:
+      - lostItemId
+      - category
+      - subcategory
+      - colors
+      - foundDay
+      - building
+      - floor
+      - foundPlace
+      - imageUrl
+    DisposableItemResponse:
+      type: object
+      additionalProperties: false
+      properties:
+        lostItemId:
+          type: integer
+          format: int32
+          minimum: 1
+        category:
+          $ref: '#/components/schemas/Category'
+        subcategory:
+          type: object
+          additionalProperties: false
+          properties:
+            id:
+              type: integer
+              format: int32
+              minimum: 1
+            categoryId:
+              type: integer
+              format: int32
+              minimum: 1
+            name:
+              type: string
+              minLength: 1
+              maxLength: 50
+          required:
+          - id
+          - categoryId
+          - name
+          nullable: true
+        colors:
+          type: array
+          items:
+            $ref: '#/components/schemas/Color'
+        foundDay:
+          type: string
+          format: date
+          example: '2026-10-21'
+        building:
+          $ref: '#/components/schemas/Building'
+        floor:
+          type: object
+          additionalProperties: false
+          properties:
+            id:
+              type: integer
+              format: int32
+              minimum: 1
+            name:
+              type: string
+              minLength: 1
+              maxLength: 10
+            buildingId:
+              type: integer
+              format: int32
+              minimum: 1
+          required:
+          - id
+          - name
+          - buildingId
+          nullable: true
+        foundPlace:
+          type: string
+          nullable: true
+          maxLength: 50
+      required:
+      - lostItemId
+      - category
+      - subcategory
+      - colors
+      - foundDay
+      - building
+      - floor
+      - foundPlace
+    AdminSearchItemDetailResponse:
+      type: object
+      additionalProperties: false
+      properties:
+        lostItemId:
+          type: integer
+          format: int32
+          minimum: 1
+        category:
+          $ref: '#/components/schemas/Category'
+        subcategory:
+          type: object
+          additionalProperties: false
+          properties:
+            id:
+              type: integer
+              format: int32
+              minimum: 1
+            categoryId:
+              type: integer
+              format: int32
+              minimum: 1
+            name:
+              type: string
+              minLength: 1
+              maxLength: 50
+          required:
+          - id
+          - categoryId
+          - name
+          nullable: true
+        colors:
+          type: array
+          items:
+            $ref: '#/components/schemas/Color'
+        foundDay:
+          type: string
+          format: date
+          example: '2026-10-21'
+        building:
+          $ref: '#/components/schemas/Building'
+        floor:
+          type: object
+          additionalProperties: false
+          properties:
+            id:
+              type: integer
+              format: int32
+              minimum: 1
+            name:
+              type: string
+              minLength: 1
+              maxLength: 10
+            buildingId:
+              type: integer
+              format: int32
+              minimum: 1
+          required:
+          - id
+          - name
+          - buildingId
+          nullable: true
+        foundPlace:
+          type: string
+          nullable: true
+          maxLength: 50
+        foundTime:
+          type: integer
+          format: int32
+          minimum: 0
+          maximum: 23
+          nullable: true
+          example: 9
+          description: 拾得時間帯の開始時。9は09:00〜10:00、23は23:00〜24:00。未指定はnull。DB found_time_slotに対応。
+        imageUrls:
+          type: array
+          items:
+            type: string
+            description: ImageUrlServiceが生成するS3のGET署名付きURL。期限切れ時は元の一覧・詳細APIを再取得する。
+            example: https://example-bucket.s3.ap-northeast-1.amazonaws.com/lost-items/1/photo.jpg?X-Amz-Signature=example
+            format: uri
+          minItems: 1
+        isPublic:
+          type: boolean
+        itemStatus:
+          $ref: '#/components/schemas/ItemStatus'
+        returnInfo:
+          type: object
+          additionalProperties: false
+          properties:
+            studentId:
+              type: string
+              minLength: 1
+              maxLength: 10
+              example: 24fi001
+            studentName:
+              type: string
+              maxLength: 20
+            adminName:
+              type: string
+              maxLength: 20
+          required:
+          - studentId
+          - studentName
+          - adminName
+          nullable: true
+      required:
+      - lostItemId
+      - category
+      - subcategory
+      - colors
+      - foundDay
+      - building
+      - floor
+      - foundPlace
+      - foundTime
+      - imageUrls
+      - isPublic
+      - itemStatus
+      - returnInfo
+  responses:
+    Error400:
+      description: 入力不正、必須不足、無効IDや所属不一致
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/ErrorResponse'
+    Error401:
+      description: 未ログイン、認証失敗、セッション失効
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/ErrorResponse'
+    Error403:
+      description: 権限不足またはCSRF検証失敗
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/ErrorResponse'
+    Error404:
+      description: 対象なし、または本人が参照できない対象
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/ErrorResponse'
+    Error409:
+      description: 現在の状態では操作できない。更新は行わない
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/ErrorResponse'
+    Error413:
+      description: 設定されたアップロード上限超過（具体的上限は未確定）
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/ErrorResponse'
+    Error415:
+      description: 未対応Content-Typeまたは画像形式
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/ErrorResponse'
+    Error500:
+      description: 処理失敗。内部情報は返さず更新はロールバック
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/ErrorResponse'
+x-image-delivery:
+  mode: S3 presigned GET URL
+  authorization: URL発行前にロール・公開設定・保管状態を確認する。
+  open-decision: S3直接取得ではDB状態を再確認できず、非公開化後も発行済みURLが期限まで有効な場合がある。即時失効が必要なら認可付きプロキシ方式へ設計変更する。TTLは未確定。

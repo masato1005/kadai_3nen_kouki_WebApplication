@@ -1,0 +1,63 @@
+/* UI-03-B: native input state/keyboard semantics, opt-in classes only. */
+.lf-choice { display: flex; align-items: start; gap: var(--lf-space-8); min-inline-size: 0; }
+.lf-choice__label {
+  display: flex; align-items: center; flex-wrap: wrap; gap: var(--lf-space-10);
+  min-inline-size: 0; min-block-size: 32px; margin: 0; cursor: pointer;
+  color: var(--lf-color-text-primary); font-family: var(--lf-font-family-jp);
+  font-size: var(--lf-font-size-20); font-weight: var(--lf-font-weight-medium);
+  line-height: 24px; letter-spacing: var(--lf-letter-spacing);
+}
+.lf-choice__text { min-inline-size: 0; overflow-wrap: anywhere; }
+.lf-checkbox { flex: 0 0 auto; inline-size: 20px; block-size: 20px; margin: 6px 0; cursor: pointer; accent-color: var(--ui-color-primary, var(--lf-color-admin-main, #dd6b20)); }
+.lf-radio, .lf-switch {
+  appearance: none; box-sizing: border-box; display: block; flex: 0 0 auto;
+  padding: 0; margin: 0; border: 0; cursor: pointer;
+  background-color: transparent; background-repeat: no-repeat; background-position: center;
+  /* No background-size override: preserve each downloaded SVG's intrinsic dimensions. */
+}
+.lf-radio { inline-size: 32px; block-size: 32px; border-radius: 50%; background-image: url('./assets/radio-unchecked.svg'); }
+.lf-radio:checked { background-image: url('./assets/radio-checked.svg'); }
+.lf-choice--radio .lf-choice__label { font-family: Inter, var(--lf-font-family-jp); }
+[data-ui-theme='admin']:not(.admin-login) .lf-choice--radio .lf-choice__label { font-family: var(--lf-font-family-jp); }
+.lf-switch { inline-size: 98px; block-size: 50px; border-radius: var(--lf-radius-switch); background-image: url('./assets/switch-off.svg'); }
+.lf-switch:checked { background-image: url('./assets/switch-on.svg'); }
+.lf-choice--switch .lf-choice__label { min-block-size: 50px; }
+.lf-checkbox:focus-visible, .lf-radio:focus-visible, .lf-switch:focus-visible {
+  outline: 3px solid var(--ui-color-primary, var(--lf-color-student-main)); outline-offset: 3px;
+}
+.lf-checkbox:focus-visible { outline-color: var(--lf-color-admin-main, #dd6b20); }
+.lf-checkbox[aria-invalid='true'], .lf-radio[aria-invalid='true'], .lf-switch[aria-invalid='true'] {
+  box-shadow: 0 0 0 1px var(--lf-color-danger);
+}
+.lf-checkbox[aria-invalid='true']:focus-visible, .lf-radio[aria-invalid='true']:focus-visible, .lf-switch[aria-invalid='true']:focus-visible { outline-color: var(--lf-color-danger); }
+.lf-checkbox:disabled, .lf-radio:disabled, .lf-switch:disabled { cursor: not-allowed; opacity: .55; }
+.lf-choice > :disabled + .lf-choice__label { cursor: not-allowed; color: var(--lf-color-text-secondary); }
+.lf-radio-group { min-inline-size: 0; padding: 0; margin: 0; border: 0; }
+.lf-radio-group__legend {
+  float: none; inline-size: 100%; padding: 0; margin: 0 0 var(--lf-space-8);
+  color: var(--lf-color-text-primary); font-family: var(--lf-font-family-jp); font-size: var(--lf-font-size-20);
+  font-weight: var(--lf-font-weight-medium); line-height: 29px; letter-spacing: var(--lf-letter-spacing);
+  overflow-wrap: anywhere;
+}
+.lf-radio-group__legend > .lf-required-badge { margin-inline-start: var(--lf-space-10); vertical-align: middle; }
+.lf-radio-group__options { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--lf-space-12); }
+.lf-radio-group > .lf-form-field__hint, .lf-radio-group > .lf-error-message { margin-block-start: var(--lf-space-8); }
+/* Keep native OS representations usable when author images are suppressed. */
+@media (forced-colors: active) {
+  .lf-radio, .lf-switch, .lf-radio:checked, .lf-switch:checked { appearance: auto; background-image: none; }
+  .lf-checkbox:disabled, .lf-radio:disabled, .lf-switch:disabled { opacity: 1; }
+}
+@media (pointer: coarse) {
+  .lf-choice__label { min-block-size: 44px; }
+  .lf-checkbox { margin-block: 12px; }
+  .lf-radio { margin-block: 6px; }
+}
+
+@media (max-width: 1600px) {
+  .lf-choice__label { min-block-size: 44px; font-size: 16px; line-height: 24px; }
+  .lf-checkbox { margin-block: 12px; }
+  .lf-radio { margin-block: 6px; }
+  .lf-radio-group__legend { font-size: 16px; line-height: 24px; }
+  .lf-radio-group__options { gap: 8px; }
+  /* The 98x50 Figma switch artwork is retained, with a naturally touchable hit area. */
+}

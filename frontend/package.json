@@ -1,0 +1,35 @@
+{
+  "name": "frontend",
+  "private": true,
+  "version": "0.0.0",
+  "type": "module",
+  "scripts": {
+    "dev": "vite",
+    "dev:s01": "vite --mode s01-mock --host localhost --port 5173 --strictPort",
+    "dev:s02": "vite --mode s02-mock --host localhost --port 5182 --strictPort",
+    "dev:a06": "vite --mode a06-mock --host localhost --port 5186 --strictPort",
+    "build": "tsc -b && vite build",
+    "lint": "oxlint",
+    "test": "node --test tests/studentAuth.test.mjs tests/adminAuth.test.mjs tests/bookmarks.test.mjs tests/a04Return.test.mjs tests/adminSearchMemory.test.mjs",
+    "preview": "vite preview"
+  },
+  "dependencies": {
+    "bootstrap": "^5.3.8",
+    "jsqr": "^1.4.0",
+    "qrcode": "^1.5.4",
+    "react": "^19.3.1",
+    "react-dom": "^19.3.1",
+    "react-router-dom": "^7.18.4"
+  },
+  "devDependencies": {
+    "@types/node": "^24.19.2",
+    "@types/qrcode": "^1.5.6",
+    "@types/react": "^19.3.0",
+    "@types/react-dom": "^19.3.0",
+    "@vitejs/plugin-react": "^6.1.2",
+    "oxlint": "^1.88.0",
+    "playwright": "^1.65.1",
+    "typescript": "~6.0.3",
+    "vite": "^8.3.4"
+  }
+}

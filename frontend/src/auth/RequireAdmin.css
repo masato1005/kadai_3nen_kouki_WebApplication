@@ -1,0 +1,19 @@
+.admin-auth-boundary { display: contents; }
+.admin-auth-rechecking {
+  position: fixed;
+  inset: 0;
+  z-index: 2147483646;
+  display: grid;
+  place-items: center;
+  padding: 24px;
+  background: rgb(255 255 255 / 92%);
+  color: #252525;
+  text-align: center;
+}
+.admin-auth-rechecking span {
+  max-width: 100%;
+  padding: 16px 24px;
+  border: 1px solid #d0d0d0;
+  border-radius: 8px;
+  background: #fff;
+}

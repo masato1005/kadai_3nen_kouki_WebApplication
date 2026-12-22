@@ -1,0 +1,100 @@
+.a04-page { min-height:100svh; background:white; color:#000; font-family:var(--lf-font-family-jp); }
+.a04-page > .lf-header-shell { position:sticky; top:0; z-index:50; }
+#root:has(.a04-page) { width:100%; max-width:none; border:0; margin:0; text-align:left; }
+.a04-content.lf-page-container { position:relative; padding:42px 80px 80px; min-height:calc(100svh - 107px); display:flex; flex-direction:column; }
+.a04-description { color:#676767; font-size:24px; font-weight:500; line-height:1.5; }
+.a04-description p { margin:0; }
+.a04-back { position:absolute; top:38px; left:16px; background:none; border:0; padding:0; }
+.a04-back img { width:48px; height:48px; }
+.a04-form { flex:1; display:flex; flex-direction:column; }
+.a04-input-area { margin-top:48px; }
+.a04-camera { display:flex; align-items:center; gap:8px; width:min(869px,100%); padding:24px; background:#dd6b20; color:white; border:1px solid black; border-radius:8px; font-size:24px; font-weight:700; text-align:left; }
+.a04-camera img { width:32px; height:32px; flex:none; }
+.a04-camera img:last-child { margin-left:auto; }
+.a04-camera:disabled { opacity:.5; }
+.a04-student-fields { display:grid; gap:24px; margin-top:24px; width:min(586px,100%); }
+.a04-page .lf-form-field__label { font-size:20px; }
+.a04-page .lf-form-field { gap:16px; }
+.a04-page .lf-input, .a04-handler .lf-input { border:1px solid black; border-radius:0; min-height:55px; block-size:55px; padding:12px 32px; font-size:20px; }
+.a04-actions { margin-top:auto; padding-top:64px; display:flex; justify-content:center; gap:21px; }
+.a04-handler.lf-modal { width:min(944px,calc(100% - 32px)); padding:48px 64px; border:2px solid black; border-radius:0; }
+.a04-handler .lf-modal__body { margin-top:24px; }
+.a04-handler .lf-modal__actions { margin-top:80px; gap:42px; flex-wrap:nowrap; }
+.a04-handler .app-button { padding-inline:40px; min-width:0; flex:1; }
+.a04-scan.lf-modal { width:min(616px,calc(100% - 32px)); height:90dvh; max-height:90dvh; padding:24px 0 32px; border-radius:24px; }
+.a04-scan .lf-modal__title { font-size:36px; font-weight:700; line-height:1.3; }
+@media(max-width:1600px) {
+  .a04-scan .lf-modal__title { font-size:28px; line-height:1.4; }
+  .a04-scan .lf-modal__body > p { font-size:16px; line-height:1.5; }
+}
+.a04-scan .lf-modal__header { flex:none; padding:0 60px 0 24px; }
+.a04-scan .lf-modal__body { flex:1 1 auto; min-height:0; padding:0 48px; overflow:hidden; display:flex; align-items:center; flex-direction:column; gap:16px; }
+.a04-scan__line { align-self:stretch; width:auto; margin-inline:-48px; height:1px; flex:none; overflow:hidden; }
+.a04-scan__line img { display:block; width:100%; height:1px; }
+.a04-scan .lf-modal__body > p { flex:none; font-size:20px; line-height:1.5; }
+.a04-scan .lf-modal__close img { width:28px; height:28px; }
+.a04-scan__video { position:relative; width:100%; flex:1 1 0; min-height:0; border-radius:12px; overflow:hidden; background:#000; }
+.a04-scan__video video { width:100%; height:100%; object-fit:cover; }
+.a04-scan__frame { position:absolute; inset:clamp(16px,6%,32px); border:2px dashed #ffffff80; border-radius:12px; display:grid; place-items:center; color:#ffffffb3; pointer-events:none; font:500 16px/1.5 var(--lf-font-family-jp); }
+.a04-scan p, .a04-scan .lf-error-message { margin:0; flex:none; }
+.a04-scan .app-button { flex:none; max-width:100%; }
+@media(max-width:1280px) {
+.a04-content.lf-page-container { padding:32px 48px 40px; }
+.a04-back { left:4px; top:26px; }
+.a04-description,.a04-camera { font-size:20px; }
+.a04-input-area { margin-top:32px; }
+.a04-handler .lf-modal__actions { margin-top:48px; gap:24px; }
+}
+@media(max-width:768px) {
+.a04-content.lf-page-container { padding:24px 24px 32px; }
+.a04-content .lf-page-title { margin-left:32px; }
+.a04-back { left:8px; top:18px; }
+.a04-back img { width:40px; height:40px; }
+.a04-description { font-size:18px; }
+.a04-camera { padding:18px 12px; font-size:18px; }
+.a04-camera img { width:28px; height:28px; }
+.a04-actions .app-button { flex:1; min-width:0; padding-inline:16px; }
+.a04-handler.lf-modal { padding:32px 24px; }
+.a04-handler .lf-modal__actions { flex-wrap:wrap; gap:16px; margin-top:32px; }
+.a04-handler .app-button { flex:1 1 200px; padding-inline:16px; }
+.a04-scan.lf-modal { padding-bottom:24px; }
+.a04-scan .lf-modal__body { padding-inline:24px; }
+.a04-scan__line { margin-inline:-24px; }
+.a04-scan .lf-modal__title { font-size:22px; }
+.a04-scan .lf-modal__body > p { font-size:15px; }
+}
+
+/* A-04 only: retain common controls on other screens. */
+.a04-page .lf-input, .a04-handler .lf-input { padding-inline:16px; text-align:start; }
+.a04-page .lf-form-field__label-row, .a04-handler .lf-form-field__label-row { justify-content:flex-start; }
+@media (min-width:601px) and (max-width:1600px) {
+  .a04-actions .app-button {
+    min-block-size:64px; min-height:64px; padding:16px 24px; font-size:24px; line-height:30px; flex-shrink:0;
+  }
+  .a04-handler .lf-modal__actions .app-button, .a04-scan .app-button {
+    min-block-size:72px; min-height:72px; padding:18px 36px; font-size:26px; line-height:32px; flex-shrink:0;
+  }
+  .a04-actions { gap:24px; }
+  .a04-actions .app-button { flex:0 1 280px; min-width:0; }
+  .a04-handler .lf-modal__actions { display:grid; grid-template-columns:minmax(0,1fr) minmax(0,1fr); gap:24px; }
+  .a04-handler .lf-modal__actions .app-button { width:100%; min-width:0; }
+  .a04-camera { min-height:72px; font-size:22px; }
+  .a04-scan .app-button { width:min(354px,100%); }
+}
+@media (min-width:601px) and (max-width:959px) {
+  .a04-handler .lf-modal__actions .app-button, .a04-scan .app-button {
+    min-block-size:60px; min-height:60px; padding:14px 28px; font-size:22px; line-height:28px;
+  }
+}
+@media (min-width:1601px) {
+  .a04-scan .app-button {
+    min-block-size:88px; min-height:88px; padding:24px 48px; font-size:32px; line-height:38px;
+  }
+}
+.a04-handler .app-button__label, .a04-scan .app-button__label { white-space:normal; overflow-wrap:anywhere; }
+@media(max-width:600px) {
+  .a04-actions .app-button, .a04-handler .lf-modal__actions .app-button, .a04-scan .app-button {
+    min-block-size:56px; min-height:56px; padding:12px 16px; font-size:20px; line-height:26px;
+  }
+  .a04-handler .lf-modal__actions { display:grid; grid-template-columns:minmax(0,1fr); }
+}

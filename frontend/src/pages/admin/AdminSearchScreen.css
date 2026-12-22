@@ -1,0 +1,170 @@
+#root:has(.a02-screen) { width: 100%; max-width: none; border-inline: 0; text-align: left; }
+.a02-screen { min-width: 0; width: 100%; background: white; }
+.a02-screen > .lf-header-shell { position: sticky; top: 0; z-index: 50; }
+.a02-screen .lf-header__brand { padding: 0; }
+.a02-logo { display: block; position: relative; width: 250px; height: 77px; overflow: hidden; }
+.a02-logo img { position: absolute; width: 100%; max-width: none; height: 187.99%; top: -41.38%; left: 0; }
+.a02-main { box-sizing: border-box; width: 100%; max-width: 1920px; margin: auto; padding: 32px 80px 64px; display: grid; grid-template-columns: minmax(0,1fr); gap: 40px; color: black; }
+.a02-search, .a02-filter, .a02-results { min-width: 0; width: 100%; }
+.a02-search__content { display: grid; grid-template-columns: minmax(0,1fr); gap: 37px; }
+.a02-screen h1 { font: 700 36px/44px var(--lf-font-family-jp); margin: 0 !important; }
+.a02-results { display: grid; grid-template-columns: minmax(0,1fr); gap: 24px; }
+.a02-results > * { min-width: 0; max-width: 100%; }
+.a02-toolbar { display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 16px; width: 100%; }
+.a02-toolbar h2 { font: 700 36px/44px var(--lf-font-family-jp); }
+.a02-count { display: flex; align-items: center; flex-wrap: wrap; gap: 8px; font: 700 24px/30px var(--lf-font-family-jp); }
+.a02-count__select { border: 1px solid black; border-radius: 10px; }
+.a02-count select { display: block; box-sizing: border-box; font: inherit; color: inherit; min-height: 44px; width: 104px; padding: 4px 8px; background: white; border: 0; border-radius: inherit; }
+.a02-screen .lf-admin-table__heading:empty { display: none; }
+.a02-screen .lf-admin-table__scroll { width: 100%; max-width: 100%; padding: 1px 0 2px; height: auto; max-height: none; }
+.a02-screen .lf-admin-table table { width: 100%; min-width: 1100px !important; }
+.a02-screen .lf-admin-table col:nth-child(1) { width: 5% !important; }
+.a02-screen .lf-admin-table col:nth-child(2) { width: 7% !important; }
+.a02-screen .lf-admin-table col:nth-child(3) { width: 9% !important; }
+.a02-screen .lf-admin-table col:nth-child(4) { width: 12% !important; }
+.a02-screen .lf-admin-table col:nth-child(5) { width: 15% !important; }
+.a02-screen .lf-admin-table col:nth-child(6) { width: 9% !important; }
+.a02-screen .lf-admin-table col:nth-child(7) { width: 18% !important; }
+.a02-screen .lf-admin-table col:nth-child(8) { width: 13% !important; }
+.a02-screen .lf-admin-table col:nth-child(9) { width: 12% !important; }
+/* API-22 management fields are opt-in; keep other ItemTable consumers unchanged. */
+.a02-screen .lf-admin-table[data-management-info] table { min-width: 1120px !important; }
+.a02-screen .lf-admin-table[data-management-info] col:nth-child(1) { width: 4% !important; }
+.a02-screen .lf-admin-table[data-management-info] col:nth-child(2) { width: 4% !important; }
+.a02-screen .lf-admin-table[data-management-info] col:nth-child(3) { width: 7% !important; }
+.a02-screen .lf-admin-table[data-management-info] col:nth-child(4) { width: 10.5% !important; }
+.a02-screen .lf-admin-table[data-management-info] col:nth-child(5) { width: 12% !important; }
+.a02-screen .lf-admin-table[data-management-info] col:nth-child(6) { width: 10.5% !important; }
+.a02-screen .lf-admin-table[data-management-info] col:nth-child(7) { width: 15% !important; }
+.a02-screen .lf-admin-table[data-management-info] col:nth-child(8) { width: 10% !important; }
+.a02-screen .lf-admin-table[data-management-info] col:nth-child(9) { width: 10% !important; }
+.a02-screen .lf-admin-table[data-management-info] col:nth-child(10) { width: 7% !important; }
+.a02-screen .lf-admin-table[data-management-info] col:nth-child(11) { width: 10% !important; }
+.a02-screen .lf-admin-table[data-management-info] tbody :is(th:nth-child(2), td:nth-child(3), td:nth-child(8), td:nth-child(9), td:nth-child(10)) { white-space: nowrap; }
+.a02-screen .lf-admin-table[data-management-info] :is(th, td):is(:nth-child(2), :nth-child(3), :nth-child(9), :nth-child(10)) { padding-inline: 4px; }
+.a02-screen .lf-admin-table__color { display: inline-block; max-width: 100%; word-break: keep-all; overflow-wrap: anywhere; }
+/* Inset photos, including their loading state, without touching shared ItemImage UI. */
+.a02-screen .lf-admin-table[data-management-info] .lf-admin-table__photo { padding: 1px !important; text-align: center; }
+.a02-screen .lf-admin-table[data-management-info] .lf-admin-table__photo .lf-item-image { box-sizing: border-box; width: 100%; height: 44px; margin-inline: auto; font-size: 12px; line-height: 14px; }
+.a02-screen .lf-admin-table[data-management-info] .lf-admin-table__photo img { object-fit: contain; }
+.a02-screen .lf-admin-table[data-management-info] .lf-admin-table__photo .lf-loading { width: 100%; height: 100%; justify-content: center; gap: 0; color: var(--ui-color-primary, var(--lf-color-admin-main)); }
+.a02-screen .lf-admin-table[data-management-info] .lf-admin-table__photo .app-button__spinner { inline-size: 20px; block-size: 20px; }
+/* Keep the existing loading message available to assistive technology only. */
+.a02-screen .lf-admin-table[data-management-info] .lf-admin-table__photo .lf-loading > span:last-child { position: absolute; width: 1px; height: 1px; margin: -1px; padding: 0; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+.a02-screen .lf-admin-table th, .a02-screen .lf-admin-table td { padding: 4px 12px; vertical-align: middle; }
+/* 見出し行のデザインを処分画面（A-05）と同じ薄オレンジ背景に揃える */
+.a02-screen .lf-admin-table thead th {
+  height: 56px;
+  white-space: nowrap;
+  background: color-mix(in srgb, var(--lf-color-admin-main, #dd6b20) 10%, #fff) !important;
+}
+/* 編集/返却ボタン：案B（オレンジ塗りつぶし・ホバーで濃いオレンジ） */
+.a02-screen .lf-admin-table__action.app-button {
+  left: 0;
+  --app-button-bg: var(--lf-color-admin-main, #dd6b20);
+  --app-button-fg: #fff;
+  --app-button-hover-bg: var(--lf-color-admin-dark, #c05621);
+  --app-button-hover-filter: none;
+  --app-button-focus-color: var(--lf-color-admin-dark, #c05621);
+  border-color: var(--lf-color-admin-main, #dd6b20);
+  border-radius: 8px;
+  padding-inline: 12px;
+  transition: background-color 0.15s ease, border-color 0.15s ease;
+}
+.a02-screen .lf-admin-table__action.app-button:hover:not(:disabled) {
+  border-color: var(--lf-color-admin-dark, #c05621);
+}
+.a02-screen .lf-admin-table td:has(> .lf-admin-table__action) { text-align: center; vertical-align: middle; padding: 4px 8px; }
+.a02-screen .lf-admin-table__action .app-button__label { white-space: nowrap; overflow-wrap: normal; }
+.a02-screen .lf-search-filter__location-pair { min-width: 0; flex: 1 1 539px; display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); gap: 8px; align-items: end; }
+/* 検索ボタンと「条件をクリア」は折り返さず常に横並びにする */
+.a02-screen .lf-search-filter__actions { flex-wrap: nowrap; }
+.a02-screen .lf-search-filter__actions > button { white-space: nowrap; }
+
+.a02-screen .lf-search-filter__location-pair .lf-form-field { min-width: 0; }
+.a02-screen .lf-search-filter__location-pair select { width: 100%; min-width: 0; text-overflow: ellipsis; }
+/* Progressive enhancement: unsupported browsers retain their native OS picker. */
+@supports (appearance: base-select) {
+  .a02-screen .lf-search-filter__location-pair select.lf-select:not([multiple]),
+  .a02-screen .lf-search-filter__location-pair select::picker(select) { appearance: base-select; }
+  .a02-screen .lf-search-filter__location-pair select::picker-icon { display: none; }
+  .a02-screen .lf-search-filter__location-pair select::picker(select) {
+    box-sizing: border-box;
+    min-inline-size: anchor-size(width);
+    max-inline-size: calc(100dvw - 16px);
+    max-block-size: min(288px, calc(100dvh - 24px));
+    overflow: auto;
+    overscroll-behavior: contain;
+    margin-block: 4px;
+    padding: 4px;
+    border: 1px solid var(--lf-color-border-control);
+    border-radius: var(--lf-radius-control);
+    background: var(--lf-color-background);
+    color: var(--lf-color-text-primary);
+    box-shadow: 0 4px 12px #0002;
+    position-try-order: most-block-size;
+  }
+  .a02-screen .lf-search-filter__location-pair option {
+    min-block-size: 36px;
+    padding: 6px 12px;
+    font: 400 16px/24px var(--lf-font-family-jp);
+    white-space: normal;
+    overflow-wrap: anywhere;
+    border-radius: 4px;
+  }
+  .a02-screen .lf-search-filter__location-pair option:is(:checked, :focus) {
+    background: color-mix(in srgb, var(--ui-color-primary, #df6a16) 12%, white);
+  }
+  @media (pointer: coarse) {
+    .a02-screen .lf-search-filter__location-pair option { min-block-size: 44px; padding-block: 10px; }
+  }
+}
+@media (max-width:1600px) {
+  .a02-screen h1, .a02-toolbar h2 { font-size: 28px; line-height: 36px; }
+  .a02-screen .lf-admin-table table { min-width: 920px !important; }
+  .a02-screen .lf-admin-table th, .a02-screen .lf-admin-table td { padding: 4px 8px; }
+  .a02-screen .lf-admin-table thead th { height: 44px; }
+  .a02-screen .lf-admin-table__action.app-button { padding-inline: 8px; }
+  .a02-main { padding: 24px 32px 48px; gap: 28px; }
+  .a02-search__content { gap: 24px; }
+  .a02-logo { width: 180px; height: 55.44px; }
+  .a02-screen .lf-search-filter__fields { grid-template-columns: repeat(3,minmax(0,1fr)) minmax(0,1.5fr); gap: 16px 12px; }
+  .a02-screen .lf-search-filter__location-pair { grid-column: auto; }
+  .a02-count { font-size: 20px; line-height: 28px; }
+  .a02-count select { width: 92px; }
+}
+@media (max-width:1100px) {
+  .a02-main { padding-inline: 24px; }
+  .a02-screen .lf-search-filter__fields { grid-template-columns: repeat(3,minmax(0,1fr)) minmax(0,1.5fr); }
+  .a02-screen .lf-search-filter__location-pair { grid-column: auto; }
+  .a02-screen .lf-search-filter__actions { grid-column: span 2; }
+}
+@media (min-width:601px) and (max-width:767px) {
+  .a02-screen .lf-search-filter__fields { grid-template-columns: repeat(2,minmax(0,1fr)); }
+  .a02-screen .lf-search-filter__location-pair { grid-column: span 2; }
+  .a02-screen .lf-search-filter__actions { grid-column: auto; }
+}
+@media (max-width:600px) {
+  .a02-main { padding: 20px 16px 32px; gap: 24px; }
+  .a02-logo { width: 140px; height: 43.12px; }
+  .a02-screen .lf-search-filter__fields { grid-template-columns: minmax(0,1fr); }
+  .a02-screen .lf-search-filter__actions { grid-column: auto; flex-wrap: nowrap; }
+  .a02-screen .lf-search-filter__toggle::before { content: '検索条件'; }
+  .a02-count { font-size: 16px; line-height: 24px; gap: 6px; }
+  .a02-count select { width: 80px; }
+  .a02-screen h1, .a02-toolbar h2 { font-size: 24px; line-height: 32px; }
+}
+/* Keep the visual button compact while its hit area remains 44px within a 48px row. */
+@media (min-width:701px) {
+  .a02-screen .lf-admin-table tbody th, .a02-screen .lf-admin-table tbody td { height: 48px; }
+  .a02-screen .lf-admin-table__photo .lf-item-image { height: 46px; line-height: 14px; }
+  .a02-screen .lf-admin-table__action.app-button { height: 36px; min-height: 36px; min-block-size: 36px; padding-block: 2px; }
+  .a02-screen .lf-admin-table__action::after { content: ''; position: absolute; inset: -4px 0; }
+}
+
+@media (min-width:1601px) {
+  .a02-screen .lf-admin-table[data-management-info] thead th { font-size: 24px; line-height: 29px; }
+}
+@media (max-width:700px) {
+  .a02-screen .lf-admin-table[data-management-info] .lf-admin-table__photo .lf-item-image { height: 48px; }
+}

@@ -1,0 +1,220 @@
+.lf-item-card { box-sizing: border-box; position: relative; width: 380px; max-width: 100%; border: 1px solid var(--lf-color-border-control); border-radius: 12px; background: var(--lf-color-background); font-family: var(--lf-font-family-jp); letter-spacing: var(--lf-letter-spacing); }
+.lf-item-card__open { display: block; width: 100%; padding: 0; border: 0; border-radius: inherit; overflow: hidden; background: var(--lf-color-background); color: var(--lf-color-text-primary); font: inherit; text-align: left; cursor: pointer; }
+.lf-item-card__open:disabled { cursor: default; }
+.lf-item-card__open::after { content: ''; position: absolute; inset: 0; border-radius: inherit; }
+.lf-item-card__open:disabled::after { pointer-events: none; }
+.lf-item-card > .lf-item-image { border-radius: 12px 12px 0 0; }
+.lf-item-card--restricted { display: flex; flex-direction: column; min-height: 374px; }
+.lf-item-card--restricted > .lf-item-image { flex: 0 0 221px; }
+.lf-item-card--restricted .lf-item-card__open { flex: 1; display: flex; align-items: flex-start; }
+.lf-item-card--restricted .lf-item-card__content { width: 100%; }
+.lf-item-card__bookmark, .lf-item-card__remove { z-index: 1; }
+.lf-item-card__content { display: flex; flex-direction: column; gap: 8px; padding: 24px; overflow-wrap: anywhere; }
+.lf-item-card__number { font-size: var(--lf-font-size-28); font-weight: 700; line-height: 34px; color: var(--lf-color-text-secondary); }
+.lf-item-card__classification { min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; font-size: var(--lf-font-size-24); font-weight: 700; line-height: 29px; }
+.lf-item-card__colors, .lf-item-detail__colors { display: flex; flex-wrap: wrap; gap: 8px; color: var(--lf-color-text-secondary); font-size: var(--lf-font-size-20); line-height: 24px; }
+.lf-item-card__colors > span, .lf-item-detail__colors > span { display: inline-flex; align-items: center; gap: 8px; }
+.lf-item-card__colors img, .lf-item-detail__colors img { flex: none; }
+.lf-item-card__bookmark { position: absolute; width: 75px; height: 75px; right: 17px; top: 17px; padding: 0; border: 0; background: transparent; cursor: pointer; }
+.lf-item-card__bookmark-bg { position: absolute; inset: 0; }
+.lf-item-card__bookmark-icon { position: absolute; width: 64px; height: 64px; left: 5px; top: 6px; }
+.lf-item-card--candidate { width: 342px; max-width: calc(100% - 46px); margin: 23px; border-radius: 0; }
+.lf-item-card--candidate .lf-item-card__open { border-radius: 12px; }
+.lf-item-card__remove { position: absolute; width: 46px; height: 46px; right: -23px; top: -23px; border: 0; padding: 0; background: transparent; cursor: pointer; }
+.lf-item-card__remove img:first-child { position: absolute; inset: 0; }
+.lf-item-card__remove img:last-child { position: absolute; inset: 0; margin: auto; }
+.lf-item-card__bookmark:disabled, .lf-item-card__remove:disabled { opacity: .5; cursor: not-allowed; }
+.lf-item-card button:focus-visible { outline: 3px solid var(--ui-color-primary, var(--lf-color-student-main)); outline-offset: 3px; }
+.lf-item-image { position: relative; display: flex; align-items: center; justify-content: center; min-width: 0; height: 222px; background: var(--lf-color-surface-light-gray-paint); overflow: hidden; font: 500 var(--lf-font-size-20)/1.5 var(--lf-font-family-jp); padding: 0; text-align: center; }
+.lf-item-image > img { display: block; width: 100%; height: 100%; object-fit: cover; }
+.lf-item-image > .lf-item-image__pending { visibility: hidden; position: absolute; inset: 0; }
+.lf-item-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 388px), 1fr)); align-items: start; gap: 32px; }
+.lf-item-grid > * { min-width: 0; }
+.lf-item-unavailable { min-width: 0; display: grid; place-items: center; background: #d9d9d9; }
+.lf-item-unavailable.lf-item-image { display: grid; background: #d9d9d9; }
+.lf-item-unavailable__art { display: inline-flex; max-width: 100%; }
+.lf-item-unavailable__art img { display: block; max-width: 100%; height: auto; }
+/* 909 restricted variants: image 378x221, centered group 128x119 (80+39, no gap). */
+.lf-item-unavailable--card.lf-item-image { display: flex; flex-direction: column; height: 221px; gap: 0; padding: 0; box-sizing: border-box; }
+.lf-item-unavailable--card .lf-item-unavailable__art { flex: none; width: 80px; height: 80px; }
+.lf-item-unavailable--card .lf-item-unavailable__art img { max-width: none; }
+.lf-item-unavailable__caption { flex: none; margin: 0; color: var(--lf-color-text-primary); font: 600 32px/39px Inter, var(--lf-font-family-jp); letter-spacing: 0; white-space: nowrap; }
+
+
+/* Measured glyph baselines: preserve Figma line boxes while compensating Web font metrics. */
+.lf-item-card__number-text { display: block; position: relative; top: -1px; }
+.lf-item-unavailable__caption-text { display: block; position: relative; top: -2px; }
+
+@media (max-width: 1600px) {
+  .lf-item-card { width: 340px; }
+  .lf-item-image { height: 196px; font-size: 16px; }
+  .lf-item-card__content { padding: 20px; }
+  .lf-item-card__number { font-size: 24px; line-height: 29px; }
+  .lf-item-card__classification { font-size: 20px; line-height: 24px; }
+  .lf-item-card__colors { font-size: 16px; line-height: 24px; }
+  .lf-item-card--restricted { min-height: 331px; }
+  .lf-item-card--restricted > .lf-item-image { flex-basis: 196px; }
+  .lf-item-unavailable--card.lf-item-image { height: 196px; }
+  .lf-item-unavailable__caption { font-size: 24px; line-height: 29px; }
+  .lf-item-card--candidate { width: 306px; }
+  .lf-item-card__bookmark { width: 56px; height: 56px; right: 12px; top: 12px; }
+  .lf-item-card__bookmark-bg { width: 56px; height: 56px; }
+  .lf-item-card__bookmark-icon { width: 48px; height: 48px; left: 4px; top: 4px; }
+  .lf-item-grid { grid-template-columns: repeat(auto-fit, minmax(min(100%, 280px), 1fr)); gap: 24px; }
+}
+@media (max-width: 960px) { .lf-item-detail > .lf-item-image { min-height: 0; } }
+@media (max-width: 600px) {
+  .lf-item-card { width: 100%; }
+  .lf-item-card--candidate { width: 306px; }
+}
+
+.lf-item-card__bookmark-art { display: contents; }
+/* Compact is opt-in: existing 380px Figma cards and other screens remain unchanged. */
+.lf-item-card--compact { width: 100%; max-width: 100%; min-height: 0; display: flex; flex-direction: column; }
+.lf-item-card--compact > .lf-item-image { flex: none; height: auto; aspect-ratio: 4 / 3; }
+.lf-item-card--compact .lf-item-card__open { flex: 1; display: flex; align-items: flex-start; }
+.lf-item-card--compact .lf-item-card__content { width: 100%; min-width: 0; padding: 12px; gap: 4px; }
+.lf-item-card--compact .lf-item-card__number { font-size: 18px; line-height: 24px; }
+.lf-item-card--compact .lf-item-card__classification { font-size: 16px; line-height: 22px; }
+.lf-item-card--compact .lf-item-card__colors { font-size: 14px; line-height: 20px; gap: 4px; }
+.lf-item-card--compact .lf-item-card__colors > span { gap: 4px; }
+.lf-item-card--compact .lf-item-unavailable__caption { font-size: 20px; line-height: 24px; }
+.lf-item-card--compact .lf-item-card__bookmark { width: 44px; height: 44px; top: 8px; right: 8px; }
+/* Scale the artwork wrapper, preserving the downloaded SVG's 75px root and PNG's 64px slot. */
+.lf-item-card--compact .lf-item-card__bookmark-art { display: block; position: absolute; top: 0; left: 0; width: 75px; height: 75px; transform: scale(.5866666667); transform-origin: top left; }
+.lf-item-card--compact .lf-item-card__bookmark-bg { width: 75px; height: 75px; }
+.lf-item-card--compact .lf-item-card__bookmark-icon { width: 64px; height: 64px; left: 5px; top: 6px; }
+.lf-item-card--compact.lf-item-card--candidate { max-width: calc(100% - 46px); }
+
+/* 910 measured modal variants. These rules never resize the 909 list cards. */
+.lf-detail-public { --lf-detail-width: 1286px; --lf-detail-image: 655px; --lf-detail-height: 655px; }
+.lf-detail-public.lf-detail-marked { --lf-detail-width: 1310px; }
+.lf-detail-public.lf-detail-admin { --lf-detail-width: 1303px; --lf-detail-image: 653.997px; }
+.lf-detail-private { --lf-detail-width: 1283px; --lf-detail-image: 652px; --lf-detail-height: 655px; }
+.lf-detail-private.lf-detail-marked { --lf-detail-width: 1307px; }
+.lf-detail-private.lf-detail-admin { --lf-detail-width: 1303px; --lf-detail-image: 655px; }
+.lf-detail-ended { --lf-detail-width: 1258px; --lf-detail-image: 607px; --lf-detail-height: 607px; }
+.lf-detail-ended.lf-detail-marked { --lf-detail-width: 1279px; }
+.lf-item-detail.lf-detail-ended.lf-detail-marked { padding-right: 21px; }
+.lf-item-detail { box-sizing: border-box; display: grid; grid-template-columns: minmax(0, var(--lf-detail-image)) minmax(0, 1fr); min-width: 0; min-height: var(--lf-detail-height); color: var(--lf-color-text-primary); background: var(--lf-color-background); font-family: var(--lf-font-family-jp); letter-spacing: 0; text-align: left; }
+.lf-item-detail > .lf-item-image { height: var(--lf-detail-height); min-height: 0; align-self: start; }
+/* The portrait photo must not contribute its intrinsic height to the grid row. */
+.lf-item-detail > .lf-item-image > img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
+.lf-item-detail__content { box-sizing: border-box; padding: 48px; min-width: 0; display: flex; flex-direction: column; gap: 16px; overflow-wrap: anywhere; }
+.lf-item-detail__information { min-width: 0; padding-right: 24px; }
+.lf-item-detail__identity { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px 0; min-width: 0; }
+.lf-item-detail .lf-item-detail__identity h3 { margin: 0; flex: 1; min-width: min(100%, 100px); font: 700 32px/38px var(--lf-font-family-jp); }
+.lf-item-detail__identity > span { flex: none; box-sizing: border-box; min-width: 127px; max-width: 100%; padding: 10px; border: 1px solid black; border-radius: 12px; font: 700 24px/29px var(--lf-font-family-jp); text-align: center; }
+.lf-item-detail .lf-item-detail__classification { margin: 0; padding-right: 24px; font: 700 32px/38px var(--lf-font-family-jp); }
+.lf-item-detail .lf-item-detail__colors { color: black; font: 500 24px/29px var(--lf-font-family-jp); }
+.lf-detail-private .lf-item-detail__information, .lf-detail-ended .lf-item-detail__information { min-height: 150px; }
+.lf-item-detail__guidance { margin: 32px 0 0; padding: 32px 24px; background: var(--lf-color-surface-light-gray-paint); display: grid; gap: 19px; color: black; }
+.lf-item-detail .lf-item-detail__guidance h4, .lf-pickup-guidance h4 { margin: 0; font: 700 24px/29px var(--lf-font-family-jp); }
+.lf-item-detail .lf-item-detail__guidance p, .lf-pickup-guidance p { margin: 0; font: 400 20px/24px var(--lf-font-family-jp); }
+.lf-item-detail__actions { display: flex; align-items: center; flex-wrap: wrap; gap: 8px; margin-top: 34px; min-width: 0; }
+.lf-item-detail__actions:empty { display: none; }
+.lf-detail-admin .lf-item-detail__actions, .lf-detail-ended .lf-item-detail__actions { justify-content: center; }
+.lf-item-detail__actions .app-button { flex: 0 1 auto; min-block-size: 79px; font-size: 24px; line-height: 29px; padding-block: 24px; }
+.lf-item-unavailable__icon { display: inline-flex; flex: none; line-height: 0; }
+.lf-item-unavailable--detail { position: relative; overflow: hidden; display: block; width: 100%; height: var(--lf-detail-image); align-self: start; }
+.lf-item-unavailable--detail .lf-item-unavailable__art { position: absolute; left: 232px; top: 178px; width: 162px; height: 162px; }
+.lf-detail-ended .lf-item-unavailable--detail .lf-item-unavailable__art { left: 246px; top: 179px; width: 160px; height: 160px; }
+.lf-item-unavailable--detail .lf-item-unavailable__caption { position: absolute; top: 369px; left: 230px; font: 600 48px/58px Inter, var(--lf-font-family-jp); }
+.lf-modal.lf-item-detail-modal { width: min(var(--lf-detail-width), calc(100% - 32px)); padding: 0; border: 0; border-radius: 12px; box-shadow: none; }
+.lf-item-detail-modal[open] { gap: 0; }
+.lf-item-detail-modal > .lf-modal__header { height: 0; padding: 0; }
+.lf-item-detail-modal > .lf-modal__header .lf-modal__title { position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+.lf-item-detail-modal .lf-modal__close { z-index: 2; top: 9px; right: 19px; width: 44px; height: 48px; font: 700 40px/48px Inter, var(--lf-font-family-jp); }
+.lf-item-detail-modal.lf-detail-private .lf-modal__close, .lf-item-detail-modal.lf-detail-ended .lf-modal__close { top: 11px; }
+.lf-item-detail-modal.lf-detail-public.lf-detail-marked .lf-modal__close, .lf-item-detail-modal.lf-detail-private .lf-modal__close { right: 16px; }
+/* The 44px hit target must not cover the year badge, even where Figma's glyph nearly touches it. */
+.lf-item-detail-modal.lf-detail-ended .lf-modal__close, .lf-item-detail-modal.lf-detail-admin .lf-modal__close, .lf-item-detail-modal.lf-detail-private.lf-detail-marked .lf-modal__close { right: 28px; }
+.lf-item-detail-modal.lf-detail-ended.lf-detail-marked .lf-modal__close { right: 49px; }
+.lf-item-detail-modal.lf-detail-public.lf-detail-admin .lf-modal__close { right: 10px; }
+.lf-item-detail-modal > .lf-modal__body { color: black; }
+.lf-item-detail__glyph, .lf-item-detail__actions .app-button__label { position: relative; top: -1px; }
+/* Exact outlined Inter glyph exported from 10463:1755, independent from installed fonts. */
+.lf-item-detail-modal .lf-modal__close img { flex: none; position: relative; top: 4px; }
+@media (max-width: 1600px) {
+  .lf-modal.lf-item-detail-modal { width: min(1100px, calc(100% - 32px)); }
+  .lf-item-detail { grid-template-columns: minmax(0, 655fr) minmax(0, 631fr); min-height: 0; }
+  .lf-item-detail > .lf-item-image { height: auto; aspect-ratio: 1; }
+  .lf-item-detail.lf-detail-ended.lf-detail-marked { padding-right: 0; }
+  .lf-item-detail__content { padding: 32px 24px; gap: 12px; }
+  .lf-item-detail__information { padding-right: 40px; }
+  .lf-item-detail .lf-item-detail__identity h3, .lf-item-detail .lf-item-detail__classification { font-size: 24px; line-height: 32px; }
+  .lf-item-detail__identity > span { min-width: 0; padding: 8px; font-size: 18px; line-height: 26px; }
+  .lf-item-detail .lf-item-detail__colors { font-size: 18px; line-height: 26px; }
+  .lf-detail-private .lf-item-detail__information, .lf-detail-ended .lf-item-detail__information { min-height: 126px; }
+  .lf-item-detail__guidance { margin-top: 20px; padding: 24px 20px; gap: 16px; }
+  .lf-item-detail .lf-item-detail__guidance h4, .lf-pickup-guidance h4 { font-size: 20px; line-height: 28px; }
+  .lf-item-detail .lf-item-detail__guidance p, .lf-pickup-guidance p { font-size: 16px; line-height: 24px; }
+  .lf-item-detail__actions { margin-top: 20px; }
+  .lf-item-detail__actions .app-button { min-block-size: 48px; font-size: 18px; line-height: 24px; padding: 11px 20px; }
+  .lf-item-unavailable--detail { width: 100%; height: auto; aspect-ratio: 1; align-self: start; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 29px; }
+  .lf-item-unavailable--detail .lf-item-unavailable__art, .lf-detail-ended .lf-item-unavailable--detail .lf-item-unavailable__art { position: static; }
+  .lf-item-unavailable--detail .lf-item-unavailable__caption { position: static; font-size: 40px; line-height: 48px; }
+  .lf-modal.lf-item-detail-modal:is(.lf-detail-public, .lf-detail-private, .lf-detail-ended) .lf-modal__close { top: 6px; right: 8px; }
+}
+@media (max-width: 960px) {
+  .lf-item-detail { grid-template-columns: minmax(0, 1fr); }
+  .lf-item-detail__content { padding-top: 32px; }
+  .lf-item-detail > .lf-item-image, .lf-item-detail > .lf-item-unavailable--detail { height: 320px; min-height: 0; aspect-ratio: auto; }
+  .lf-item-detail-modal > .lf-modal__header { height: 56px; display: flex; justify-content: flex-end; align-items: center; padding: 4px 8px; }
+  .lf-item-detail-modal .lf-modal__close { position: static; }
+  .lf-item-detail__information { padding-right: 0; }
+  .lf-detail-private .lf-item-detail__information, .lf-detail-ended .lf-item-detail__information { min-height: 0; }
+}
+@media (max-width: 600px) {
+  .lf-modal.lf-item-detail-modal { width: calc(100% - 24px); }
+  .lf-item-detail__content { padding: 24px 20px; }
+  .lf-item-detail > .lf-item-image, .lf-item-detail > .lf-item-unavailable--detail { height: clamp(180px, 56vw, 224px); }
+  .lf-item-detail .lf-item-detail__guidance h4, .lf-pickup-guidance h4 { font-size: 18px; line-height: 26px; }
+  .lf-item-detail__guidance { padding: 20px 16px; gap: 12px; }
+  .lf-item-detail__actions .app-button { flex: 1 1 100%; }
+  .lf-item-unavailable--detail { gap: 16px; }
+  .lf-item-unavailable--detail .lf-item-unavailable__art, .lf-detail-ended .lf-item-unavailable--detail .lf-item-unavailable__art { width: 108px; height: 108px; }
+  /* Preserve intrinsic SVG roots (162 / 160px); scale their wrapper in the phone slot. */
+  .lf-item-unavailable--detail .lf-item-unavailable__icon { transform: scale(.666666667); transform-origin: top left; }
+  .lf-item-unavailable--detail .lf-item-unavailable__caption { font-size: 32px; line-height: 39px; }
+}
+
+/* 910's bookmark/QR instances: exact desktop slots, independent from generic compact buttons. */
+.lf-item-detail__content:has(.lf-item-detail__action) { container: lf-detail-actions / inline-size; }
+.lf-item-detail__action--bookmark { --lf-detail-action-width: 282px; --lf-detail-action-grow: 282; }
+.lf-item-detail__action--bookmark.app-button--dark { --lf-detail-action-width: 306px; --lf-detail-action-grow: 306; }
+.lf-item-detail__action--qr { --lf-detail-action-width: 245px; --lf-detail-action-grow: 245; }
+.lf-item-detail__actions .lf-item-detail__action { flex: 0 1 auto; inline-size: var(--lf-detail-action-width, auto); min-block-size: 79px; padding: 24px 32px; font-size: var(--lf-font-size-24); line-height: 29px; white-space: nowrap; }
+/* Figma defines click + bookmarked variants, with no Hover variant or extra icon. */
+.lf-item-detail__actions .lf-item-detail__action:hover:not(:disabled) { background-color: var(--app-button-bg); filter: none; }
+@container lf-detail-actions (width < 559px) {
+  :where(.lf-detail-marked) .lf-item-detail__actions .lf-item-detail__action { inline-size: auto; min-inline-size: max-content; min-block-size: 66px; padding: 20px 26px; font-size: 20px; line-height: 24px; }
+  :where(.lf-detail-marked) .lf-item-detail__actions:where(:has(.lf-item-detail__action--qr)) .lf-item-detail__action { flex: var(--lf-detail-action-grow) 1 auto; }
+}
+@container lf-detail-actions (width < 535px) {
+  .lf-item-detail__actions .lf-item-detail__action { inline-size: auto; min-inline-size: max-content; min-block-size: 66px; padding: 20px 26px; font-size: 20px; line-height: 24px; }
+  .lf-item-detail__actions:where(:has(.lf-item-detail__action--qr)) .lf-item-detail__action { flex: var(--lf-detail-action-grow) 1 auto; }
+}
+@container lf-detail-actions (width < 450px) {
+  .lf-item-detail__actions .lf-item-detail__action { min-block-size: 60px; padding: 17px 24px; font-size: 18px; }
+}
+@container lf-detail-actions (width < 430px) {
+  .lf-item-detail__actions .lf-item-detail__action { flex: 1 1 100%; inline-size: 100%; min-inline-size: 0; }
+}
+.lf-color-swatch { display: inline-block; box-sizing: border-box; width: 20px; height: 20px; flex: none; border: 1px solid #767676; border-radius: 50%; }
+.lf-item-detail__colors .lf-color-swatch { width: 16px; height: 16px; }
+
+/* Related cards share the candidate artwork sizing on mobile. */
+@media (max-width: 600px) {
+  .s06-page .lf-item-card[data-display-state='PRIVATE_HELD'] {
+    & .lf-item-card__content { padding: 10px; }
+    & .lf-item-card__number { font-size: var(--lf-font-size-12); line-height: 16px; }
+  }
+  :is(.s02-candidates .lf-item-card--restricted, .s06-page .lf-item-card[data-display-state='PRIVATE_HELD']) {
+    border-color: #d9d9d9;
+    & .lf-item-unavailable--card { gap: 4px; }
+    & .lf-item-unavailable__art { width: 32px; height: 32px; align-items: center; justify-content: center; }
+    & .lf-item-unavailable__icon { transform: scale(.4); }
+    & .lf-item-unavailable__caption { font-size: var(--lf-font-size-14); line-height: 20px; }
+  }
+}

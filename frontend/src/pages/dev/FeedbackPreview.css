@@ -1,0 +1,5 @@
+.feedback-preview__themes { display: grid; gap: 32px; }
+.feedback-preview__theme { min-width: 0; border: 1px solid var(--lf-color-border-login); padding: 24px; border-radius: 12px; }
+.feedback-preview__actions { display: flex; flex-wrap: wrap; gap: 16px; margin-block: 24px; }
+.feedback-preview__theme .lf-toast-region:empty { display: none; }
+@media (max-width: 800px) { .feedback-preview__theme { padding: 16px; } }

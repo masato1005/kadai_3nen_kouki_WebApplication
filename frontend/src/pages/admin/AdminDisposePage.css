@@ -1,0 +1,597 @@
+/* 幅固定・中央寄せ・左右罫線の原因はグローバルの #root。A-05 表示中だけ解除する（A-02 と同じ方式） */
+#root:has(.a05-screen) {
+  width: 100%;
+  max-width: none;
+  margin: 0;
+  border-inline: 0;
+  text-align: left;
+}
+
+.a05-screen {
+  /* ヘッダー・見出しの高さ。TSX の ResizeObserver が小数まで含めた実測値を入れる */
+  --a05-header-h: 0px;
+  --a05-heading-h: 0px;
+  /* 固定する各レイヤーは、上のレイヤーの下に 1px もぐり込ませる（端数ピクセルの隙間を作らないため） */
+  --a05-heading-top: calc(var(--a05-header-h) - 1px);
+  --a05-sticky-top: calc(var(--a05-header-h) + var(--a05-heading-h) - 1px);
+
+  box-sizing: border-box;
+  width: 100%;
+  min-height: 100vh;
+  background: #fff;
+  color: #1c1917;
+  font-family: var(--lf-font-family-jp);
+  text-align: left;
+}
+
+/* ---- ヘッダー（ロゴ付きタブバー）: A-02 と同じ ---- */
+.a05-screen .lf-header-shell {
+  position: sticky;
+  top: 0;
+  z-index: 50;
+  background: #fff;
+}
+
+.a05-screen .lf-header__brand { padding: 0; }
+.a05-screen .a02-logo { display: block; position: relative; width: 250px; height: 77px; overflow: hidden; }
+.a05-screen .a02-logo img { position: absolute; width: 100%; max-width: none; height: 187.99%; top: -41.38%; left: 0; }
+
+/* ---- 本文の余白: .a05-heading の上パディング(12px)と合わせて A-02 の .a02-main(32px) と揃える ---- */
+.a05-main {
+  box-sizing: border-box;
+  width: 100%;
+  max-width: 1920px;
+  margin: 0 auto;
+  padding: 20px 80px 190px; /* 下は固定の処分ボタン分 */
+}
+
+/* ---- 見出し（固定） ---- */
+.a05-heading {
+  position: sticky;
+  top: var(--a05-heading-top);
+  z-index: 25;
+  margin: 0;
+  padding: 12px 0 16px;
+  background: #fff;
+  text-align: left;
+}
+
+.a05-heading h1 {
+  margin: 0 !important;
+  font: 700 36px/44px var(--lf-font-family-jp);
+  text-align: left;
+}
+
+/* ページ見出し下の説明文：大画面は 24px / medium、レスポンシブで段階的に縮小 */
+.a05-heading p {
+  margin: 8px 0 0;
+  color: #676767;
+  font-size: 24px;
+  font-weight: 500;
+  line-height: 1.6;
+  font-family: var(--lf-font-family-jp);
+  text-align: left;
+}
+
+.a05-panel {
+  box-sizing: border-box;
+  width: 100%;
+  padding: 0;
+  background: transparent;
+  border: 0;
+  border-radius: 0;
+  box-shadow: none;
+}
+
+.a05-error {
+  padding: 12px 16px;
+  border-radius: 6px;
+  background: #fff5f5;
+  color: var(--lf-color-status-danger, #e53e3e);
+}
+
+/* 並び順: 全選択・件数の下の行、右端（件数の真下）。左寄せなら flex-start */
+.a05-sort {
+  order: 2;
+  flex: 0 0 100%;
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 10px;
+  white-space: nowrap;
+  font: 700 24px/30px var(--lf-font-family-jp); /* A-02 の .a02-count と同じ */
+}
+
+.a05-sort select {
+  box-sizing: border-box;
+  display: inline-flex;
+  align-items: center;
+  max-width: 100%;
+  min-height: 44px;
+  padding: 8px 40px 8px 12px;
+  border: 1px solid color-mix(in srgb, currentColor 45%, transparent);
+  border-radius: 10px;
+  appearance: none;
+  background: var(--lf-color-background) url('../../components/ui/assets/select-chevron.svg') right 13px center no-repeat;
+  color: var(--lf-color-text-primary);
+  font: 700 20px/1.2 var(--lf-font-family-jp);
+  cursor: pointer;
+}
+
+.a05-sort select option {
+  font-size: 16px;
+}
+
+/* Chrome/Edge のタブレット表示等でプルダウンを開いた際に画面外へ見切れないようにする（A-02 と同じ方式） */
+@supports (appearance: base-select) {
+  .a05-sort select,
+  .a05-sort select::picker(select) {
+    appearance: base-select;
+  }
+
+  .a05-sort select::picker-icon {
+    display: none;
+  }
+
+  .a05-sort select::picker(select) {
+    box-sizing: border-box;
+    min-inline-size: anchor-size(width);
+    max-inline-size: calc(100dvw - 16px);
+    margin-block: 4px;
+    padding: 4px;
+    border: 1px solid var(--lf-color-border-control, #676767);
+    border-radius: 10px;
+    background: var(--lf-color-background, #fff);
+    color: var(--lf-color-text-primary, #000);
+    box-shadow: 0 4px 12px #0002;
+    position-try-order: most-block-size;
+  }
+
+  .a05-sort select option {
+    min-block-size: 36px;
+    padding: 6px 12px;
+    font: 500 16px/24px var(--lf-font-family-jp);
+    border-radius: 6px;
+  }
+
+  .a05-sort select option:is(:checked, :focus) {
+    background: color-mix(in srgb, var(--lf-color-admin-main, #dd6b20) 12%, #fff);
+  }
+}
+
+.a05-sort select:focus-visible {
+  outline: 3px solid var(--lf-color-admin-main);
+  outline-offset: 3px;
+}
+
+.a05-actions {
+  position: fixed;
+  z-index: 20;
+  right: 0;
+  bottom: 0;
+  left: 0;
+  display: flex;
+  justify-content: center;
+  padding: 16px 24px 80px;
+  background: #fff;
+  border-top: 1px solid #e7e5e4;
+}
+
+.a05-dispose-button {
+  width: min(100%, 460px);
+  min-height: 88px;
+  padding: 24px 32px;
+  border: 1px solid #676767;
+  border-radius: 6px;
+  background: #2d3748;
+  color: #fff;
+  font-family: var(--lf-font-family-jp);
+  font-size: 32px;
+  font-weight: 700;
+  line-height: 38px;
+  transition: background-color 0.15s ease, border-color 0.15s ease;
+}
+
+.a05-dispose-button:hover:not(:disabled) {
+  border-color: #c05621;
+  background: var(--lf-color-admin-main, #dd6b20);
+}
+
+.a05-dispose-button:disabled {
+  border-color: #a4a4a4;
+  background: #f0f0f0;
+  color: #a4a4a4;
+  cursor: not-allowed;
+}
+
+/* ================= 表（この画面だけに適用） ================= */
+
+.a05-screen .lf-admin-table__scroll {
+  max-width: 100%;
+  padding: 0;
+}
+
+/* 幅・列幅は A-02 と同じ方式（パーセント指定。インラインの px 指定を !important で上書き）。
+   列: 1=選択 2=No. 3=受付年度 4=カテゴリ 5=サブカテゴリ 6=色 7=場所 8=拾得日（合計100%） */
+.a05-screen .lf-admin-table table {
+  width: 100%;
+  min-width: 1100px !important;
+  /* collapse のままだと固定時に罫線が消えるため separate。上罫線は見出しセル側に持たせる */
+  border-collapse: separate;
+  border-spacing: 0;
+  border-top: 0;
+  border-left: 1px solid var(--lf-color-text-primary);
+}
+.a05-screen .lf-admin-table col:nth-child(1) { width: 40px !important; }
+.a05-screen .lf-admin-table col:nth-child(2) { width: 5% !important; }
+.a05-screen .lf-admin-table col:nth-child(3) { width: 8% !important; }
+.a05-screen .lf-admin-table col:nth-child(4) { width: 14% !important; }
+.a05-screen .lf-admin-table col:nth-child(5) { width: 20% !important; }
+.a05-screen .lf-admin-table col:nth-child(6) { width: 15% ; }
+.a05-screen .lf-admin-table col:nth-child(7) { width: 25% ; }
+.a05-screen .lf-admin-table col:nth-child(8) { width: 10% !important; }
+
+.a05-screen .lf-admin-table th,
+.a05-screen .lf-admin-table td {
+  padding: 4px 12px;
+  vertical-align: middle;
+  border-width: 0 1px 1px 0;
+}
+
+/* チェックボックス列は余白を詰めてセルの中央に配置する */
+.a05-screen .lf-admin-table thead th:first-child,
+.a05-screen .lf-admin-table td:has(.lf-checkbox) {
+  width: 40px;
+  padding: 4px 0;
+  text-align: center;
+}
+
+.a05-screen .lf-admin-table td .lf-choice {
+  align-items: center;
+  justify-content: center;
+  gap: 0;
+}
+
+.a05-screen .lf-admin-table td .lf-checkbox {
+  margin: 0;
+}
+
+/* テーブル見出し行を固定。ツールバーの下に 1px もぐり込ませ、z-index を上にして上罫線を見せる */
+.a05-screen .lf-admin-table thead th {
+  position: sticky;
+  top: calc(var(--a05-sticky-top) + var(--lf-selection-h, 0px) - 1px);
+  z-index: 5;
+  height: 56px;
+  border-top-width: 1px;
+  white-space: nowrap; /* 「No.」「受付年度」などが縦に折れないようにする */
+  /* 管理画面のアクセント色を薄く敷く。スクロールで行が下に潜るので、不透明にしておく。
+     他のCSSに上書きされないよう、色まわりは !important（A-02 も同じ方針） */
+  background: color-mix(in srgb, var(--lf-color-admin-main, #dd6b20) 10%, #fff) !important;
+}
+
+/* 広い画面の見出し文字もデータ行と同じ 24px / bold に統一する */
+@media (min-width: 1601px) {
+  .a05-screen .lf-admin-table thead th {
+    font-size: 24px;
+    line-height: 29px;
+  }
+}
+/* ツールバー（全選択・件数・並び順）を固定 */
+.a05-screen .lf-admin-table__selection {
+  position: sticky;
+  top: var(--a05-sticky-top);
+  z-index: 4;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 8px 24px;
+  margin: 0;
+  padding: 12px 0;
+  background: var(--lf-color-background, #fff);
+}
+
+/* 全選択チェックボックスとラベルテキストを中央揃え横並びにする */
+.a05-screen .lf-admin-table__selection .lf-choice {
+  align-items: center;
+}
+
+.a05-screen .lf-admin-table__selection .lf-checkbox {
+  margin: 0;
+}
+
+.a05-screen .lf-admin-table__selection .lf-choice__label {
+  min-block-size: 32px;
+  line-height: 1.2;
+}
+
+/* 件数表示は A-02 の .a02-count と同じ文字サイズ */
+.a05-screen .lf-admin-table__selection p {
+  order: 1;
+  font: 700 28px var(--lf-font-family-jp);
+}
+
+/* 広い画面は横スクロール枠を外し、ページ全体のスクロールに固定を効かせる */
+@media (min-width: 961px) {
+  .a05-screen .lf-admin-table__scroll { overflow: visible; }
+}
+
+/* A-02 と同じ行の高さ */
+@media (min-width: 701px) {
+  .a05-screen .lf-admin-table tbody th,
+  .a05-screen .lf-admin-table tbody td { height: 48px; }
+}
+
+/* ================= レスポンシブ（ブレークポイントは A-02 と同じ） ================= */
+
+@media (max-width: 1600px) {
+  .a05-main { padding: 12px 32px 190px; }
+  .a05-heading h1 { font-size: 28px; line-height: 36px; }
+  .a05-heading p { font-size: 20px; }
+  .a05-dispose-button { width: min(100%, 420px); min-height: 68px; padding: 16px 24px; font-size: 24px; line-height: 30px; }
+  .a05-screen .a02-logo { width: 180px; height: 55.44px; }
+  .a05-screen .lf-admin-table__selection p { font-size: 20px; line-height: 28px; }
+  .a05-sort { font-size: 18px; line-height: 24px; }
+  .a05-sort select { font-size: 16px; line-height: 1.2; padding: 8px 36px 8px 12px; }
+  .a05-screen .lf-admin-table table { min-width: 920px !important; }
+  .a05-screen .lf-admin-table th,
+  .a05-screen .lf-admin-table td { padding: 4px 8px; }
+  .a05-screen .lf-admin-table thead th { height: 44px; }
+}
+
+@media (max-width: 1100px) {
+  .a05-main { padding-inline: 24px; }
+}
+
+/* 狭い画面は横スクロールが必要なので、表の中だけ縦にもスクロールさせる */
+@media (max-width: 960px) {
+  .a05-screen .lf-admin-table__scroll {
+    max-height: 65dvh;
+    overflow: auto;
+  }
+
+  .a05-screen .lf-admin-table thead th { top: 0; }
+}
+
+@media (max-width: 700px) {
+  .a05-heading p { font-size: 16px; }
+
+  /* スマホは固定領域が画面を圧迫するため、見出しは固定せず、ヘッダーだけ固定する */
+  .a05-screen { --a05-sticky-top: calc(var(--a05-header-h) - 1px); }
+  .a05-heading { position: static; }
+
+  .a05-sort {
+    width: 100%;
+    justify-content: space-between;
+  }
+
+  .a05-sort select {
+    flex: 1;
+    max-width: 240px;
+  }
+
+  .a05-actions {
+    padding-right: 14px;
+    padding-left: 14px;
+  }
+
+  .a05-dispose-button { width: 100%; min-height: 56px; padding: 14px 20px; font-size: 20px; line-height: 26px; }
+}
+
+@media (max-width: 600px) {
+  .a05-main { padding: 8px 16px 190px; }
+  .a05-heading h1 { font-size: 24px; line-height: 32px; }
+  .a05-screen .a02-logo { width: 140px; height: 43.12px; }
+  .a05-sort,
+  .a05-screen .lf-admin-table__selection p { font-size: 16px; line-height: 24px; }
+}
+.a05-screen input.lf-checkbox {
+  accent-color: var(--lf-color-admin-main, #dd6b20) !important;
+}
+
+.a05-screen input.lf-checkbox:checked,
+.a05-screen input.lf-checkbox:indeterminate {
+  background-color: var(--lf-color-admin-main, #dd6b20) !important;
+  border-color: var(--lf-color-admin-main, #dd6b20) !important;
+}
+
+/* 処分完了トースト：他の管理画面（A-01 / A-03）と同じ右下固定・オレンジ表示に揃える */
+.lf-toast-region.a05-disposal-notice {
+  position: fixed;
+  top: auto;
+  right: 24px;
+  bottom: 24px;
+  width: max-content;
+  max-width: calc(100% - 48px);
+}
+
+.lf-toast.a05-toast {
+  gap: 12px;
+  padding: 24px 32px;
+  border-radius: 8px;
+  background: var(--lf-color-admin-main, #dd6b20);
+  color: #fff;
+}
+
+.lf-toast.a05-toast .lf-toast__title {
+  padding-right: 40px;
+  color: #fff;
+  font-size: 36px;
+  font-weight: 700;
+  line-height: 44px;
+}
+@media (max-width: 1600px) {
+  .lf-toast.a05-toast .lf-toast__title {
+    font-size: 24px;
+    line-height: 32px;
+  }
+}
+
+.lf-toast.a05-toast .lf-toast__message {
+  color: #fff;
+  font-size: 18px;
+  line-height: 24px;
+}
+
+.lf-toast.a05-toast .lf-toast__undo {
+  justify-self: start;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: #fff;
+  font: inherit;
+  font-weight: 700;
+  text-decoration: underline;
+  cursor: pointer;
+}
+
+.lf-toast.a05-toast .lf-toast__undo:disabled {
+  cursor: not-allowed;
+  opacity: .6;
+}
+
+.lf-toast.a05-toast .lf-toast__undo:focus-visible {
+  outline: 3px solid #fff;
+  outline-offset: 3px;
+}
+
+.lf-toast.a05-toast .lf-toast__undo-error {
+  margin: 8px 0 0;
+  color: #fff;
+  font-size: 14px;
+  line-height: 20px;
+}
+
+.lf-toast.a05-toast .lf-toast__close img {
+  filter: brightness(0) invert(1);
+}
+
+@media (max-width: 600px) {
+  .lf-toast-region.a05-disposal-notice {
+    right: 16px;
+    bottom: 16px;
+    max-width: calc(100% - 32px);
+  }
+
+  .lf-toast.a05-toast {
+    padding: 20px 16px;
+  }
+
+  .lf-toast.a05-toast .lf-toast__title {
+    font-size: 20px;
+    line-height: 28px;
+  }
+}
+
+/* 処分確認ダイアログ：右上「×」ボタン非表示と、他管理画面に合わせた文字・ボタンサイズ調整 */
+.a05-screen .lf-modal.a05-confirm-dialog {
+  width: min(885px, calc(100% - 32px));
+  padding: 48px;
+}
+
+.lf-modal.a05-confirm-dialog .lf-modal__header {
+  padding-right: 0;
+}
+
+.lf-modal.a05-confirm-dialog .lf-modal__close {
+  display: none;
+}
+
+.a05-screen .lf-modal.a05-confirm-dialog .lf-modal__title {
+  font-size: 36px;
+  font-weight: 700;
+  line-height: 44px;
+}
+
+.a05-screen .lf-modal.a05-confirm-dialog .lf-modal__body {
+  font-size: 22px;
+  font-weight: 500;
+  line-height: 1.5;
+}
+
+.a05-screen .lf-modal.a05-confirm-dialog .lf-modal__actions {
+  gap: 24px;
+  margin-top: 24px;
+}
+
+.a05-screen .lf-modal.a05-confirm-dialog .lf-modal__actions .app-button {
+  min-width: 280px;
+  min-height: 88px;
+  padding: 24px 64px;
+  font-size: 32px;
+  font-weight: 700;
+  line-height: 38px;
+}
+
+@media (max-width: 1600px) {
+  .a05-screen .lf-modal.a05-confirm-dialog {
+    width: min(820px, calc(100% - 32px));
+    padding: 40px 48px;
+  }
+
+  .a05-screen .lf-modal.a05-confirm-dialog .lf-modal__title {
+    font-size: 30px;
+    line-height: 38px;
+  }
+
+  .a05-screen .lf-modal.a05-confirm-dialog .lf-modal__body {
+    font-size: 20px;
+    line-height: 1.5;
+  }
+
+  .a05-screen .lf-modal.a05-confirm-dialog .lf-modal__actions .app-button {
+    min-width: 240px;
+    min-height: 72px;
+    padding: 18px 48px;
+    font-size: 26px;
+    line-height: 32px;
+  }
+}
+
+@media (max-width: 959px) {
+  .a05-screen .lf-modal.a05-confirm-dialog {
+    padding: 32px;
+  }
+
+  .a05-screen .lf-modal.a05-confirm-dialog .lf-modal__title {
+    font-size: 26px;
+    line-height: 34px;
+  }
+
+  .a05-screen .lf-modal.a05-confirm-dialog .lf-modal__body {
+    font-size: 18px;
+  }
+
+  .a05-screen .lf-modal.a05-confirm-dialog .lf-modal__actions .app-button {
+    min-width: 0;
+    min-height: 60px;
+    padding: 14px 32px;
+    font-size: 22px;
+    line-height: 28px;
+  }
+}
+
+@media (max-width: 600px) {
+  .a05-screen .lf-modal.a05-confirm-dialog {
+    width: calc(100% - 24px);
+    padding: 24px 20px;
+  }
+
+  .a05-screen .lf-modal.a05-confirm-dialog .lf-modal__title {
+    font-size: 22px;
+    line-height: 30px;
+  }
+
+  .a05-screen .lf-modal.a05-confirm-dialog .lf-modal__body {
+    font-size: 15px;
+  }
+
+  .a05-screen .lf-modal.a05-confirm-dialog .lf-modal__actions {
+    gap: 12px;
+  }
+
+  .a05-screen .lf-modal.a05-confirm-dialog .lf-modal__actions .app-button {
+    min-height: 56px;
+    padding: 12px 20px;
+    font-size: 20px;
+    line-height: 26px;
+  }
+}

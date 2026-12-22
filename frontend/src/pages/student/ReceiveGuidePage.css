@@ -1,0 +1,291 @@
+#root:has(.receive-guide-page) { width: 100%; max-width: none; border: 0; text-align: left; }
+.receive-guide-page { width: 100%; min-height: 100vh; background: var(--lf-color-background, #f7fafc); }
+.receive-guide-page > .lf-header-shell { position: sticky; top: 0; z-index: 50; }
+
+.receive-guide-page__content { display: flex; flex-direction: column; gap: 40px; padding-bottom: 172px; }
+.receive-guide-page__header-section { display: flex; flex-direction: column; gap: 16px; }
+.receive-guide-page__header-section > .lf-page-title { margin: 0; }
+.receive-guide-page__lead { margin: 0; color: var(--lf-color-text-secondary, #676767); font-size: var(--lf-font-size-16); line-height: 1.6; font-family: var(--lf-font-family-jp); }
+
+.receive-guide-page__section { display: flex; flex-direction: column; gap: 16px; }
+.receive-guide-page__section-title { margin: 0; color: #000000; font-size: 24px; font-weight: 700; font-family: var(--lf-font-family-jp); }
+
+.receive-guide-page__map-wrapper {
+  display: flex;
+  align-items: flex-end;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+
+.receive-guide-page__map-box { box-sizing: border-box; width: min(100%, 460px); border: 1px solid #e1e7ef; background: #f0f0f0; overflow: hidden; }
+.receive-guide-page__map-button { display: block; width: 100%; height: 100%; padding: 0; border: 0; background: transparent; cursor: pointer; }
+.receive-guide-page__map-button img { display: block; width: 100%; height: auto; object-fit: contain; }
+
+.receive-guide-page__zoom-button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  padding: 8px 14px;
+  border: 1px solid #1e293b;
+  border-radius: 6px;
+  background: #ffffff;
+  color: #1e293b;
+  font-size: 14px;
+  font-weight: 600;
+  line-height: 1.2;
+  font-family: var(--lf-font-family-jp);
+  cursor: pointer;
+  white-space: nowrap;
+}
+
+.receive-guide-page__zoom-button:hover {
+  background: #f1f5f9;
+}
+
+.receive-guide-page__map-backdrop {
+  position: fixed;
+  top: 0;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  width: 100vw;
+  height: 100vh;
+  z-index: 9999;
+  background-color: rgba(0, 0, 0, 0.72);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 24px;
+  box-sizing: border-box;
+}
+
+.receive-guide-page__map-modal-content {
+  position: relative;
+  max-width: min(1280px, 95vw);
+  max-height: 90dvh;
+  background-color: #ffffff;
+  padding: 12px;
+  border-radius: 8px;
+  box-shadow: 0 12px 32px rgba(0, 0, 0, 0.35);
+  box-sizing: border-box;
+}
+
+.receive-guide-page__map-modal-content img {
+  display: block;
+  max-width: 100%;
+  max-height: calc(90dvh - 24px);
+  width: auto;
+  height: auto;
+  object-fit: contain;
+}
+
+.receive-guide-page__map-close {
+  position: absolute;
+  top: 8px;
+  right: 8px;
+  width: 40px;
+  height: 40px;
+  border: 0;
+  border-radius: 50%;
+  background-color: #2d3748;
+  color: #ffffff;
+  font-size: 24px;
+  line-height: 1;
+  cursor: pointer;
+  display: grid;
+  place-items: center;
+}
+
+/* ---- 受け取るまでの流れ ---- */
+.receive-guide-page__flow {
+  --rg-accent: #1f4e9e;
+  --rg-accent-soft: #e8effb;
+  --rg-title: #14284b;
+  --rg-body: #3b4656;
+  --rg-line: #cbd5e4;
+  --rg-border: #e1e7ef;
+
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 24px;
+}
+
+.receive-guide-page__step {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  min-width: 0;
+}
+
+/* 番号の丸 + 次のステップへ伸びる線 */
+.receive-guide-page__step-marker {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+.receive-guide-page__step-marker::after {
+  content: '';
+  flex: 1;
+  height: 2px;
+  background: var(--rg-line);
+}
+.receive-guide-page__step:last-child .receive-guide-page__step-marker::after {
+  display: none;
+}
+
+.receive-guide-page__step-number {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 36px;
+  height: 36px;
+  border-radius: 50%;
+  background: var(--rg-accent);
+  color: #ffffff;
+  font-size: 15px;
+  font-weight: 700;
+  font-family: var(--lf-font-family-jp);
+}
+
+.receive-guide-page__step-card {
+  flex: 1;
+  box-sizing: border-box;
+  padding: 28px;
+  border: 1px solid var(--rg-border);
+  border-radius: 16px;
+  background: #ffffff;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 14px;
+}
+
+.receive-guide-page__step-icon {
+  display: grid;
+  place-items: center;
+  width: 52px;
+  height: 52px;
+  margin-bottom: 6px;
+  border-radius: 14px;
+  background: var(--rg-accent-soft);
+  color: var(--rg-accent);
+}
+
+.receive-guide-page__step-title {
+  margin: 0;
+  color: var(--rg-title);
+  font-size: 18px;
+  font-weight: 700;
+  line-height: 1.4;
+  font-family: var(--lf-font-family-jp);
+}
+
+.receive-guide-page__step-body {
+  margin: 0;
+  color: var(--rg-body);
+  font-size: 15px;
+  line-height: 1.8;
+  font-family: var(--lf-font-family-jp);
+}
+.receive-guide-page__step-body strong {
+  color: var(--rg-title);
+  font-weight: 700;
+}
+
+/* ---- 学内の落とし物の取り扱いについて ---- */
+.receive-guide-page__policy-grid {
+  --rg-accent: #1f4e9e;
+  --rg-accent-soft: #e8effb;
+  --rg-title: #14284b;
+  --rg-body: #3b4656;
+  --rg-border: #e1e7ef;
+
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: 20px;
+}
+
+.receive-guide-page__policy-card {
+  box-sizing: border-box;
+  padding: 28px;
+  border: 1px solid var(--rg-border);
+  border-radius: 16px;
+  background: #ffffff;
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  min-width: 0;
+}
+
+.receive-guide-page__policy-header {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+}
+
+.receive-guide-page__policy-header .receive-guide-page__step-icon {
+  flex: none;
+  margin-bottom: 0;
+}
+
+.receive-guide-page__policy-list {
+  margin: 0;
+  padding-left: 1.25em;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  color: var(--rg-body);
+  font-size: 15px;
+  line-height: 1.8;
+  font-family: var(--lf-font-family-jp);
+}
+
+.receive-guide-page__policy-list strong {
+  color: var(--rg-title);
+  font-weight: 700;
+}
+
+.receive-guide-page__actions {
+  position: fixed;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  z-index: 40;
+  box-sizing: border-box;
+  display: flex;
+  justify-content: center;
+  padding: 16px 16px calc(40px + env(safe-area-inset-bottom, 0px));
+  background: rgba(255, 255, 255, 0.96);
+  border-top: 1px solid #e1e7ef;
+  box-shadow: 0 -4px 12px rgba(0, 0, 0, 0.08);
+  backdrop-filter: blur(6px);
+}
+.receive-guide-page__actions .app-button { width: min(calc(100% - 50px), 430px); }
+
+@media (max-width: 1600px) {
+  .receive-guide-page__content { padding-bottom: 136px; }
+}
+
+@media (max-width: 1100px) {
+  /* 縦並び: 左に番号と縦線、右にカード */
+  .receive-guide-page__flow { grid-template-columns: 1fr; gap: 0; }
+  .receive-guide-page__step { flex-direction: row; gap: 16px; padding-bottom: 16px; }
+  .receive-guide-page__step:last-child { padding-bottom: 0; }
+  .receive-guide-page__step-marker { flex-direction: column; align-self: stretch; }
+  .receive-guide-page__step-marker::after { width: 2px; height: auto; flex: 1; }
+  .receive-guide-page__policy-grid { gap: 16px; }
+}
+
+@media (max-width: 700px) {
+  .receive-guide-page__content { padding-bottom: calc(124px + env(safe-area-inset-bottom, 0px)); }
+  .receive-guide-page__actions .app-button { width: calc(100% - 50px); }
+  .receive-guide-page__map-backdrop { padding: 12px; }
+  .receive-guide-page__step-card,
+  .receive-guide-page__policy-card { padding: 20px; }
+}
+@media (max-width: 600px) {
+  .receive-guide-page__lead { font-size: var(--lf-font-size-14); }
+}

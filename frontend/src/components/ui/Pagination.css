@@ -1,0 +1,30 @@
+.lf-pagination { min-width: 0; padding: var(--lf-space-12) 0 var(--lf-space-16); font-family: var(--lf-font-family-latin); color: var(--lf-color-text-primary); }
+.lf-pagination[data-ui-theme='admin'],
+.lf-pagination[data-ui-theme='admin'] .lf-pagination__button,
+[data-ui-theme='admin']:not(.admin-login) .lf-pagination,
+[data-ui-theme='admin']:not(.admin-login) .lf-pagination__button { font-family: var(--lf-font-family-jp); }
+.lf-pagination__controls { display: flex; justify-content: center; align-items: center; flex-wrap: wrap; gap: 1px; }
+.lf-pagination__button { box-sizing: border-box; display: flex; align-items: center; justify-content: center; flex: 0 0 auto; min-width: 48px; height: 48px; padding: 0 4px; border: 2px solid var(--lf-color-text-primary); border-radius: 0; background: var(--lf-color-background); color: var(--lf-color-text-primary); font: 400 var(--lf-font-size-24)/1 var(--lf-font-family-latin); cursor: pointer; }
+.lf-pagination__button--double { width: 63px; }
+.lf-pagination__button[aria-current='page'] { border-color: transparent; background: var(--ui-color-primary-dark, var(--lf-color-student-dark)); color: var(--lf-color-text-inverse); }
+.lf-pagination__button:disabled { opacity: .45; cursor: not-allowed; }
+.lf-pagination__button:focus-visible { position: relative; z-index: 1; outline: 3px solid var(--ui-color-primary, var(--lf-color-student-main)); outline-offset: 2px; }
+.lf-pagination__arrow { display: flex; width: 38.25px; height: 38.25px; }
+.lf-pagination__arrow img { width: 38.25px; height: 38.25px; max-width: none; }
+.lf-pagination__arrow--double { width: 48px; }
+.lf-pagination__arrow--double img + img { margin-left: -28.5px; }
+.lf-pagination__arrow--right { transform: rotate(180deg); }
+.lf-pagination__gap, .lf-pagination__gap img { display: block; width: 48px; height: 48px; }
+.lf-pagination__empty { margin: 0; text-align: center; font-family: var(--lf-font-family-jp); }
+
+@media (max-width: 1600px) {
+  .lf-pagination { padding-block: 8px; }
+  .lf-pagination__button { min-width: 44px; height: 44px; font-size: 20px; }
+  .lf-pagination__button--double { width: 52px; }
+  .lf-pagination__gap, .lf-pagination__gap img { width: 36px; height: 44px; object-fit: contain; }
+}
+@media (max-width: 600px) {
+  /* Current page plus first/previous/next/last remain operable; total stays in the live text. */
+  .lf-pagination__button[aria-label$='ページへ']:not([aria-current='page']), .lf-pagination__gap { display: none; }
+  .lf-pagination__controls { flex-wrap: nowrap; gap: 8px; }
+}

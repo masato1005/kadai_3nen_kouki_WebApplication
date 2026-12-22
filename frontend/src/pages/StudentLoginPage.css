@@ -1,0 +1,130 @@
+/* 学生の認証関連画面が表示されている間だけ、ひな形のレイアウトを上書きする。
+   共通のindex.cssと今後の管理者画面は変更しない。 */
+#root:has(.student-login),
+#root:has(.student-session) {
+  width: 100%; max-width: none; margin: 0; border: 0;
+  display: block; text-align: start;
+}
+.student-login {
+  --student-main: var(--lf-color-student-main);
+  --student-dark: var(--lf-color-student-dark);
+  --student-light: var(--lf-color-student-light);
+  --login-danger: var(--lf-color-danger);
+  min-block-size: 100svh;
+  display: flex; flex-direction: column;
+  padding: 16px 12px;
+  background: #fff; color: #000; color-scheme: light;
+  font-family: 'Noto Sans JP', Meiryo, sans-serif;
+  font-size: 16px; line-height: 1.5; letter-spacing: normal;
+  overflow-wrap: anywhere;
+}
+.student-login__panel {
+  width: 100%; max-width: 480px; min-width: 0;
+  align-self: center; margin-block: auto;
+  display: flex; flex-direction: column; gap: 24px;
+  padding: 24px;
+  outline: 1px solid #a4a4a4; outline-offset: -1px; border-radius: 8px;
+  background: var(--student-light);
+}
+.student-login__header {
+  display: flex; flex-direction: column; align-items: center; gap: 8px;
+}
+.student-login__brand {
+  position: relative; width: min(247px, 100%); aspect-ratio: 247 / 80;
+}
+.student-login__brand img {
+  display: block; width: 100%; height: auto;
+  mix-blend-mode: multiply;
+}
+.student-login__brand-caption {
+  position: absolute; inset-inline-end: 4%; inset-block-end: 0;
+  color: var(--student-dark); font-size: min(10px, 3.3vw); line-height: 1; font-weight: 700;
+  white-space: nowrap;
+}
+.student-login .student-login__title {
+  margin: 0; color: #000; font-family: inherit;
+  font-size: 22px; line-height: 1.2; font-weight: 700;
+  letter-spacing: normal; text-align: center;
+}
+.student-login__heading-rule {
+  width: 40px; height: 3px; flex: 0 0 auto; background: #000;
+}
+.student-login__panel form {
+  display: flex; flex-direction: column; gap: 16px; min-width: 0;
+}
+.student-login__field { min-width: 0; }
+.student-login__label-row {
+  display: flex; align-items: center; flex-wrap: wrap; gap: 10px;
+  margin: 0 0 6px;
+}
+.student-login .student-login__label {
+  margin: 0; font-size: 20px; line-height: 1.2; font-weight: 700; color: #000;
+}
+.student-login__required {
+  display: inline-block; flex: 0 0 auto; padding: 2px 6px;
+  border: 1px solid var(--login-danger); border-radius: 20px;
+  color: var(--login-danger); font-size: 14px; line-height: 18px; font-weight: 700;
+}
+.student-login .form-control {
+  width: 100%; min-width: 0; min-height: 44px;
+  padding: 9px 12px; border: 1px solid #a4a4a4; border-radius: 3px;
+  font-family: inherit; font-size: 16px; line-height: 20px;
+  background-color: #fff; color: #000;
+}
+.student-login .form-control::placeholder { color: #a0aec0; opacity: 1; font-size: 14px; }
+.student-login .form-control:focus {
+  border-color: var(--student-main); box-shadow: 0 0 0 3px rgb(43 108 176 / 20%);
+}
+.student-login .form-control.is-invalid { border-color: var(--login-danger); }
+.student-login .form-control.is-invalid:focus {
+  border-color: var(--login-danger); box-shadow: 0 0 0 3px rgb(229 62 62 / 20%);
+}
+.student-login__password-field { position: relative; }
+/* パスワード欄の中だけ、Bootstrapのバリデーションアイコンを上書きする。 */
+.student-login .student-login__password-field .form-control { padding-right: 44px; background-image: none; }
+.student-login__password-toggle {
+  position: absolute; inset: 0 0 0 auto;
+  display: grid; place-items: center; width: 44px; padding: 0;
+  border: 0; border-radius: 3px; background: transparent; color: #676767;
+}
+.student-login__password-toggle:focus-visible { outline: 3px solid var(--student-main); outline-offset: -3px; }
+.student-login__password-toggle:disabled { opacity: .5; }
+.student-login .student-login__submit {
+  --bs-btn-color: #fff;
+  --bs-btn-bg: var(--student-main);
+  --bs-btn-border-color: var(--student-main);
+  --bs-btn-hover-color: #fff;
+  --bs-btn-hover-bg: var(--student-dark);
+  --bs-btn-hover-border-color: var(--student-dark);
+  --bs-btn-active-color: #fff;
+  --bs-btn-active-bg: var(--student-dark);
+  --bs-btn-active-border-color: var(--student-dark);
+  --bs-btn-disabled-color: #fff;
+  --bs-btn-disabled-bg: var(--student-main);
+  --bs-btn-disabled-border-color: var(--student-main);
+  --bs-btn-focus-shadow-rgb: 43, 108, 176;
+  min-height: 44px; margin-top: 8px; padding: 7px 12px; border-radius: 3px;
+  font-family: inherit; font-size: 20px; font-weight: 700; line-height: 24px;
+  white-space: normal;
+}
+.student-login .alert { margin: 0; padding: 12px; font-size: 14px; overflow-wrap: anywhere; }
+.student-login .alert-danger,
+.student-login .alert-warning {
+  background: #fff5f5; color: var(--login-danger); border-color: var(--login-danger);
+}
+.student-login .alert .btn { white-space: normal; }
+.student-login .invalid-feedback { color: var(--login-danger); font-size: 14px; overflow-wrap: anywhere; }
+.student-session { max-width: 680px; min-width: 0; font-size: 16px; color: #222; background: #fff; color-scheme: light; overflow-wrap: anywhere; }
+.student-session h1 { color: inherit; font-size: 1.5em; line-height: 1.4; letter-spacing: normal; }
+@media (min-width: 768px) {
+  .student-login { padding: 24px; }
+  .student-login__panel { padding: 40px; }
+  .student-login .student-login__title { font-size: 24px; }
+  .student-login .student-login__label { font-size: 24px; }
+  .student-login__required { padding: 3px 8px; font-size: 16px; line-height: 20px; }
+}
+/* PCではFigmaの高さ40pxを基準とし、タッチ端末では44px以上を維持する。 */
+@media (min-width: 768px) and (pointer: fine) {
+  .student-login .form-control,
+  .student-login .student-login__submit { min-height: 40px; }
+}

@@ -1,0 +1,19 @@
+.a01-time-trigger { text-align: start; block-size: 66px; padding-inline-end: 36px; background-image: url('../../components/ui/assets/select-chevron.svg'); background-repeat: no-repeat; background-position: right 13px center; cursor: pointer; }
+.a01-time-trigger[data-empty='true'] { color: var(--lf-color-text-placeholder); }
+.a01-time-popover { padding: 8px 0 0; border: 1px solid var(--lf-color-border-control); border-radius: var(--lf-radius-control); }
+.a01-time-wheel { position: relative; block-size: var(--a01-wheel-height); margin-inline: 8px; }
+.a01-time-wheel__list {
+  position: relative; block-size: 100%; box-sizing: border-box;
+  padding-block: calc((var(--a01-wheel-height) - 48px) / 2);
+  overflow-y: auto; overscroll-behavior-y: contain; touch-action: pan-y;
+  scroll-snap-type: y mandatory; scrollbar-width: none; -webkit-overflow-scrolling: touch;
+  mask-image: linear-gradient(transparent, #000 30%, #000 70%, transparent);
+}
+.a01-time-wheel__list::-webkit-scrollbar { display: none; }
+.a01-time-wheel__list:focus-visible { outline: 2px solid var(--ui-color-primary); outline-offset: -2px; border-radius: 8px; }
+.a01-time-wheel__center { position: absolute; top: calc(50% - 24px); inset-inline: 0; block-size: 48px; border-block: 1px solid var(--lf-color-border-control); border-radius: 8px; background: var(--ui-color-primary-soft, #fff5eb); pointer-events: none; }
+.a01-time-wheel__option { display: flex; align-items: center; justify-content: center; block-size: 48px; scroll-snap-align: center; font-family: var(--lf-font-family-jp); font-size: 20px; font-weight: 400; line-height: 24px; white-space: nowrap; color: var(--lf-color-text-secondary); cursor: pointer; user-select: none; }
+.a01-time-wheel__option[aria-selected='true'] { color: var(--lf-color-text-primary); font-weight: 700; }
+.a01-time-wheel__actions { display: flex; justify-content: space-between; align-items: center; gap: 12px; padding: 12px 12px; border-top: 1px solid var(--lf-color-border-control); }
+.a01-time-wheel__actions .app-button { width: auto; min-width: 0; min-height: 44px; height: auto; padding: 8px 12px; font-size: 16px; line-height: 24px; }
+@media (max-width: 1600px) { .a01-time-trigger { block-size: 48px; } }

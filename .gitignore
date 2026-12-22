@@ -1,0 +1,32 @@
+# Java
+**/target/
+
+# React
+**/node_modules/
+**/dist/
+.vite/
+*.tsbuildinfo
+
+# 環境変数・ローカル設定
+.env
+.env.*
+!.env.example
+**/application-local.properties
+**/application-local.yml
+**/application-local.yaml
+**/application-secrets.properties
+**/application-secrets.yml
+**/application-secrets.yaml
+secrets/
+
+# アップロード画像
+uploads/
+backend/uploads/
+
+# ログ
+*.log
+*.log.*
+logs/
+
+# draw.ioのバックアップ
+*.bkp

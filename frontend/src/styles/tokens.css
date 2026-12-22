@@ -1,0 +1,71 @@
+/* UI-01: confirmed values from Figma「最終調整」and existing React CSS.
+   Definitions only: no global element styles or Bootstrap overrides.
+   Sources and unresolved values are documented in README.md. */
+:root {
+  --lf-color-student-main: #2b6cb0;
+  --lf-color-student-dark: #2c5282;
+  --lf-color-student-light: #ebf8ff;
+  --lf-color-admin-main: #dd6b20;
+  --lf-color-admin-dark: #c05621;
+  --lf-color-admin-light: #fffaf0;
+  --lf-color-text-primary: #000000;
+  --lf-color-text-secondary: #676767;
+  --lf-color-text-tertiary: #a4a4a4;
+  --lf-color-text-muted: #718096;
+  --lf-color-text-placeholder: #a0aec0;
+  --lf-color-text-inverse: #ffffff;
+  --lf-color-background: #ffffff;
+  --lf-color-surface-dark: #2d3748;
+  /* These two source values conflict. Do not alias them to one semantic token. */
+  --lf-color-surface-light-gray-paint: #f0f0f0;
+  --lf-color-surface-light-gray-variable: #ffffff;
+  --lf-color-danger: #e53e3e;
+  --lf-color-border-control: #676767;
+  --lf-color-border-login: #a4a4a4;
+  --lf-color-border-search: #000000;
+  --lf-color-border-admin-card-figma: #e0e0e0;
+
+  /* Existing React value: retained separately, not a Figma border token. */
+  --lf-color-border-admin-card-current: #e5e4e7;
+
+  --lf-font-family-jp: 'Noto Sans JP', Meiryo, sans-serif;
+  --lf-font-family-latin: Inter, system-ui, sans-serif;
+  --lf-font-size-12: 12px;
+  --lf-font-size-14: 14px;
+  --lf-font-size-16: 16px;
+  --lf-font-size-20: 20px;
+  --lf-font-size-24: 24px;
+  --lf-font-size-28: 28px;
+  --lf-font-size-32: 32px;
+  --lf-font-size-36: 36px;
+  --lf-font-weight-regular: 400;
+  --lf-font-weight-medium: 500;
+  --lf-font-weight-semibold: 600; /* Figma Button 16 / 17: Inter Semi Bold. */
+  --lf-font-weight-bold: 700;
+  --lf-font-weight-black: 900;
+  --lf-letter-spacing: 0;
+  /* Figma line-height is AUTO. 1.5 is the existing React body value. */
+  --lf-line-height-body-current: 1.5;
+
+  --lf-space-4: 4px;
+  --lf-space-6: 6px;
+  --lf-space-8: 8px;
+  --lf-space-10: 10px;
+  --lf-space-12: 12px;
+  --lf-space-16: 16px;
+  --lf-space-20: 20px;
+  --lf-space-24: 24px;
+  --lf-space-32: 32px;
+  --lf-space-40: 40px;
+  --lf-space-48: 48px;
+  --lf-space-64: 64px;
+  --lf-space-80: 80px;
+  --lf-space-96: 96px;
+  --lf-radius-login-control: 4px;
+  --lf-radius-image-action: 6px;
+  --lf-radius-login-panel: 8px;
+  --lf-radius-control: 12px;
+  --lf-radius-badge: 20px;
+  --lf-radius-switch: 50px;
+  --lf-shadow-header: 0 4px 4px rgba(0, 0, 0, 0.25);
+}

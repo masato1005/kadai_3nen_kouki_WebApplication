@@ -1,0 +1,31 @@
+.lf-modal.s01-qr-modal { box-sizing: border-box; width: min(616px, calc(100% - 24px)); max-height: min(886px, calc(100dvh - 24px)); padding: 0; border: 0; border-radius: 0; background: white; }
+.s01-qr-modal > .lf-modal__header { height: 0; padding: 0; }
+.s01-qr-modal .lf-modal__title { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+.s01-qr-modal .lf-modal__close { display: none; }
+.s01-qr-modal__content { box-sizing: border-box; display: flex; flex-direction: column; align-items: center; gap: 8px; padding: 64px 48px; font-family: var(--lf-font-family-jp); text-align: left; }
+.s01-qr-modal__content h3 { align-self: stretch; margin: 0; color: black; font-size: 32px; line-height: 1.2; font-weight: 700; }
+.s01-qr-modal__content p { align-self: stretch; margin: 0; color: #676767; font-size: 24px; line-height: 1.25; font-weight: 500; }
+.s01-qr-modal__image { display: grid; place-items: center; width: 100%; aspect-ratio: 1; }
+.s01-qr-modal__image img { display: block; width: 100%; height: 100%; object-fit: contain; }
+.s01-qr-modal__content > .app-button { margin-top: 8px; min-width: 226px; min-height: 88px; font-size: 32px; }
+@media (max-width: 700px) {
+  .s01-qr-modal__content { padding: 36px 24px 24px; }
+  .s01-qr-modal__content h3 { font-size: 24px; }
+  .s01-qr-modal__content p { font-size: 16px; }
+  .s01-qr-modal__content > .app-button { min-height: 48px; font-size: 18px; }
+}
+.s01-qr-modal .lf-modal__body { overflow: auto; }
+.s01-qr-modal__content { padding: clamp(20px, 4dvh, 48px) 32px; }
+.s01-qr-modal__image { flex: none; width: min(100%, max(100px, calc(100dvh - 340px))); }
+.s01-qr-modal__content > .app-button { flex: none; min-height: 56px; font-size: 24px; position: sticky; bottom: 0; background: white; }
+@media (max-width: 700px) {
+  .s01-qr-modal__content { padding: 20px; }
+  .s01-qr-modal__image { width: min(100%, max(100px, calc(100dvh - 300px))); }
+}
+@media (max-height: 600px) {
+  .s01-qr-modal__content { padding: 12px 20px; gap: 6px; }
+  .s01-qr-modal__content h3 { font-size: 20px; }
+  .s01-qr-modal__content p { font-size: 14px; line-height: 20px; }
+  .s01-qr-modal__image { width: min(100%, max(100px, calc(100dvh - 190px))); }
+  .s01-qr-modal__content > .app-button { min-height: 44px; font-size: 18px; margin-top: 0; }
+}

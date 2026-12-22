@@ -1,0 +1,60 @@
+/* Only the header differs from the shared student catalogue's blue theme. */
+.a06-page .lf-header__brand { background: none; }
+.a06-page .a02-logo { display: block; position: relative; width: 250px; height: 77px; overflow: hidden; }
+.a06-page .a02-logo img { position: absolute; width: 100%; max-width: none; height: 187.99%; top: -41.38%; left: 0; }
+@media (max-width: 1600px) {
+  .a06-page .a02-logo { width: 180px; height: 55.44px; }
+}
+@media (max-width: 600px) {
+  .a06-page .a02-logo { width: 140px; height: 43.12px; }
+}
+
+/* A-06（学生画面閲覧）内のダイアログボタンも管理者側の統一基準に揃える（学生画面S-01には影響させない） */
+.a06-page .lf-item-detail__actions .app-button,
+.a06-page .s01-qr-modal__content > .app-button {
+  min-height: 88px;
+  min-block-size: 88px;
+  padding: 20px 28px;
+  font-size: 32px;
+  font-weight: 700;
+  line-height: 38px;
+}
+@media (max-width: 1600px) {
+  .a06-page .lf-item-detail__actions .app-button,
+  .a06-page .s01-qr-modal__content > .app-button {
+    min-height: 72px;
+    min-block-size: 72px;
+    padding: 16px 24px;
+    font-size: 26px;
+    line-height: 32px;
+  }
+}
+@media (max-width: 959px) {
+  .a06-page .lf-item-detail__actions .app-button,
+  .a06-page .s01-qr-modal__content > .app-button {
+    min-height: 60px;
+    min-block-size: 60px;
+    padding: 14px 24px;
+    font-size: 22px;
+    line-height: 28px;
+  }
+}
+@media (max-width: 600px) {
+  .a06-page .lf-item-detail__actions .app-button,
+  .a06-page .s01-qr-modal__content > .app-button {
+    min-height: 56px;
+    min-block-size: 56px;
+    padding: 12px 16px;
+    font-size: 20px;
+    line-height: 26px;
+  }
+}
+@media (max-height: 600px) {
+  .a06-page .s01-qr-modal__content > .app-button {
+    min-height: 44px;
+    min-block-size: 44px;
+    padding: 8px 16px;
+    font-size: 18px;
+    line-height: 24px;
+  }
+}

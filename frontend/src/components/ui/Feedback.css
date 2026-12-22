@@ -1,0 +1,182 @@
+.lf-modal {
+  box-sizing: border-box; width: min(885px, calc(100% - 32px)); max-width: none;
+  max-height: calc(100dvh - 32px); margin: auto; padding: var(--lf-space-48);
+  border: 0; border-radius: var(--lf-radius-control); background: var(--lf-color-background);
+  color: var(--lf-color-text-primary); font-family: var(--lf-font-family-jp); letter-spacing: var(--lf-letter-spacing); box-shadow: none;
+  overflow: hidden;
+}
+.lf-modal[open] { display: flex; flex-direction: column; gap: var(--lf-space-16); }
+.lf-modal:not([open]) { display: none; }
+.lf-modal--wide { width: min(1286px, calc(100% - 32px)); }
+/* Overlay opacity is an implementation decision; no shared Figma overlay value was found. */
+.lf-modal::backdrop { background: rgb(0 0 0 / 50%); }
+.lf-modal__header { flex: none; padding-right: 32px; }
+.lf-modal__title { margin: 0; font: 700 var(--lf-font-size-32)/38px var(--lf-font-family-jp); overflow-wrap: anywhere; }
+/* 管理者画面のモーダル・トースト見出しは大画面で 36px / bold に統一する */
+.lf-modal[data-ui-theme='admin'] .lf-modal__title,
+[data-ui-theme='admin']:not(.admin-login) .lf-modal .lf-modal__title {
+  font-size: var(--lf-font-size-36);
+  line-height: 44px;
+  font-weight: var(--lf-font-weight-bold);
+}
+.lf-modal__body { min-height: 0; overflow: auto; overscroll-behavior: contain; font-size: var(--lf-font-size-24); font-weight: 500; line-height: 29px; color: var(--lf-color-text-secondary); overflow-wrap: anywhere; }
+.lf-modal__body > :last-child { margin-bottom: 0; }
+.lf-modal__actions { flex: none; display: flex; flex-wrap: wrap; justify-content: center; gap: var(--lf-space-24); margin-top: var(--lf-space-24); }
+.lf-modal__actions .app-button { max-width: 100%; }
+.lf-feedback-close { display: inline-flex; align-items: center; justify-content: center; width: 44px; height: 44px; flex: none; padding: 0; border: 0; background: transparent; color: var(--lf-color-text-primary); font-family: var(--lf-font-family-latin); font-weight: 700; line-height: 1; cursor: pointer; }
+.lf-modal__close { position: absolute; top: 12px; right: 12px; font-size: 40px; }
+.lf-feedback-close:focus-visible, .lf-modal:focus-visible { outline: 3px solid var(--ui-color-primary, var(--lf-color-student-main)); outline-offset: 3px; }
+.lf-feedback-close:disabled { cursor: not-allowed; opacity: .5; }
+.lf-confirm-dialog { border-radius: 0; }
+/* Figma 10463:4073: 39px body-to-actions space, including the 16px flex gap. */
+.lf-confirm-dialog .lf-modal__actions { margin-top: 23px; }
+.lf-loading { display: flex; align-items: center; gap: var(--lf-space-12); color: var(--ui-color-primary, var(--lf-color-student-main)); font: 500 var(--lf-font-size-20)/1.5 var(--lf-font-family-jp); overflow-wrap: anywhere; }
+.lf-loading > .app-button__spinner { position: static; flex: none; }
+.lf-loading > span:last-child { min-width: 0; }
+.lf-modal__body .lf-loading { margin-top: var(--lf-space-16); }
+.lf-toast-region { display: grid; gap: var(--lf-space-16); min-width: 0; }
+.lf-toast-viewport { position: fixed; z-index: 1050; top: 24px; right: 24px; width: min(937px, calc(100% - 48px)); max-height: calc(100dvh - 48px); padding: 16px; margin: -16px; overflow: auto; display: grid; justify-items: end; gap: 16px; pointer-events: none; }
+.lf-toast-region:empty { display: none; }
+.lf-toast-region--fixed { max-width: 100%; justify-items: end; pointer-events: none; }
+.lf-toast-region--fixed .lf-toast { pointer-events: auto; }
+.lf-toast { position: relative; box-sizing: border-box; width: fit-content; max-width: min(937px, 100%); min-width: 0; display: grid; gap: var(--lf-space-16); padding: var(--lf-space-40) var(--lf-space-48); background: var(--lf-color-background); color: var(--lf-color-text-primary); font-family: var(--lf-font-family-jp); letter-spacing: var(--lf-letter-spacing); box-shadow: 0 3px 16px #0003; overflow-wrap: anywhere; }
+.lf-toast__title { margin: 0; padding-right: 20px; font-size: var(--lf-font-size-32); font-weight: 700; line-height: 38px; }
+.lf-toast[data-ui-theme='admin'] .lf-toast__title { font-size: var(--lf-font-size-36); font-weight: var(--lf-font-weight-bold); line-height: 44px; }
+.lf-toast__message { color: var(--lf-color-text-secondary); font-size: var(--lf-font-size-24); font-weight: 500; line-height: 29px; }
+/* Figma 10463:4788 outlined Inter glyph; preserve its intrinsic 13x13 artwork in a 44px target. */
+.lf-toast__close { position: absolute; top: 20px; right: 18px; font-size: 24px; }
+.lf-toast__close img { flex: none; }
+/* Error distinction is supplemental, not an undocumented Figma success/error palette. */
+.lf-toast[data-tone='error'] { box-shadow: inset 4px 0 var(--lf-color-danger), 0 3px 16px #0003; }
+@media (max-width: 960px) {
+  .lf-modal { padding: var(--lf-space-32); }
+  .lf-modal__actions .app-button { flex: 1 1 240px; min-width: 0; padding-inline: var(--lf-space-24); }
+  .lf-toast { padding: var(--lf-space-32); }
+}
+@media (max-width: 600px) {
+  .lf-modal { padding: var(--lf-space-24); }
+  .lf-modal__title, .lf-toast__title { font-size: var(--lf-font-size-24); }
+  .lf-modal__body, .lf-toast__message { font-size: var(--lf-font-size-20); }
+  .lf-modal__actions .app-button { min-height: 56px; font-size: var(--lf-font-size-24); }
+}
+
+@media (max-width: 1600px) {
+  .lf-modal { width: min(720px, calc(100% - 32px)); padding: 32px; }
+  .lf-modal--wide { width: min(1100px, calc(100% - 32px)); }
+  .lf-modal__title { font-size: 24px; line-height: 32px; }
+  .lf-modal[data-ui-theme='admin'] .lf-modal__title,
+  [data-ui-theme='admin']:not(.admin-login) .lf-modal .lf-modal__title { font-size: 28px; line-height: 36px; }
+  .lf-modal__body { font-size: 18px; line-height: 28px; }
+  .lf-modal__actions, .lf-confirm-dialog .lf-modal__actions { gap: 16px; margin-top: 12px; }
+  .lf-modal__actions .app-button { flex: 0 1 auto; min-height: 48px; font-size: 18px; line-height: 24px; padding: 11px 24px; }
+  .lf-modal__close { top: 8px; right: 8px; font-size: 32px; }
+  .lf-loading { font-size: 16px; line-height: 24px; }
+  .lf-toast-viewport { top: 16px; right: 16px; width: min(560px, calc(100% - 32px)); max-height: calc(100dvh - 32px); }
+  .lf-toast { padding: 24px; gap: 12px; }
+  .lf-toast__title, .lf-toast[data-ui-theme='admin'] .lf-toast__title { padding-right: 32px; font-size: 20px; line-height: 28px; }
+  .lf-toast__message { font-size: 16px; line-height: 24px; }
+  .lf-toast__close { top: 8px; right: 8px; }
+  /* Detail uses an edge-to-edge image; do not inherit the generic modal padding. */
+  .lf-item-detail-modal { padding: 0; }
+}
+@media (max-width: 600px) {
+  .lf-modal { width: calc(100% - 24px); max-height: calc(100dvh - 24px); padding: 20px; }
+  .lf-modal__title { font-size: 20px; line-height: 28px; }
+  .lf-modal[data-ui-theme='admin'] .lf-modal__title,
+  [data-ui-theme='admin']:not(.admin-login) .lf-modal .lf-modal__title { font-size: 22px; line-height: 30px; }
+  .lf-modal__body { font-size: 16px; line-height: 24px; }
+  .lf-modal[data-ui-theme='admin'] .lf-modal__body,
+  [data-ui-theme='admin']:not(.admin-login) .lf-modal .lf-modal__body { font-size: 15px; line-height: 23px; }
+  .lf-modal__actions .app-button { flex: 1 1 120px; }
+  .lf-modal.lf-modal--stacked-actions .lf-modal__actions {
+    display: grid;
+    width: 100%;
+    grid-template-columns: minmax(0, 1fr);
+    gap: 12px;
+  }
+  .lf-modal.lf-modal--stacked-actions .lf-modal__actions .app-button {
+    width: 100%;
+    min-height: 60px;
+    font-size: 20px;
+    line-height: 24px;
+  }
+  .lf-toast-viewport { top: 12px; right: 12px; width: calc(100% - 24px); max-height: calc(100dvh - 24px); }
+  .lf-toast { padding: 20px 16px; }
+  .lf-item-detail-modal { padding: 0; }
+}
+
+/* 管理者画面のダイアログボタン（ログアウト確認等）を画面幅ごとの統一基準に揃える */
+.lf-modal[data-ui-theme='admin'] .lf-modal__actions .app-button,
+[data-ui-theme='admin']:not(.admin-login) .lf-modal .lf-modal__actions .app-button,
+.a06-page .lf-modal.logout-confirm-dialog .lf-modal__actions .app-button {
+  min-height: 88px;
+  min-block-size: 88px;
+  padding: 24px 48px;
+  font-size: 32px;
+  font-weight: 700;
+  line-height: 38px;
+}
+@media (max-width: 1600px) {
+  [data-ui-theme='admin']:not(.admin-login) .lf-modal.logout-confirm-dialog,
+  .a06-page .lf-modal.logout-confirm-dialog {
+    width: min(680px, calc(100% - 32px));
+  }
+  .lf-modal[data-ui-theme='admin'] .lf-modal__actions .app-button,
+  [data-ui-theme='admin']:not(.admin-login) .lf-modal .lf-modal__actions .app-button,
+  .a06-page .lf-modal.logout-confirm-dialog .lf-modal__actions .app-button {
+    min-height: 72px;
+    min-block-size: 72px;
+    padding: 18px 36px;
+    font-size: 26px;
+    line-height: 32px;
+  }
+}
+@media (max-width: 959px) {
+  .lf-modal[data-ui-theme='admin'] .lf-modal__actions .app-button,
+  [data-ui-theme='admin']:not(.admin-login) .lf-modal .lf-modal__actions .app-button,
+  .a06-page .lf-modal.logout-confirm-dialog .lf-modal__actions .app-button {
+    min-height: 60px;
+    min-block-size: 60px;
+    padding: 14px 28px;
+    font-size: 22px;
+    line-height: 28px;
+  }
+}
+@media (max-width: 600px) {
+  .lf-modal[data-ui-theme='admin'] .lf-modal__actions .app-button,
+  [data-ui-theme='admin']:not(.admin-login) .lf-modal .lf-modal__actions .app-button,
+  .a06-page .lf-modal.logout-confirm-dialog .lf-modal__actions .app-button {
+    min-height: 56px;
+    min-block-size: 56px;
+    padding: 12px 16px;
+    font-size: 20px;
+    line-height: 26px;
+  }
+}
+
+/* Student operation notifications share the bottom-right footprint. */
+.lf-student-toast-anchor {
+  top: auto; right: max(24px, env(safe-area-inset-right)); bottom: max(24px, env(safe-area-inset-bottom));
+  width: min(937px, calc(100% - 48px));
+}
+.lf-toast-viewport--bottom { box-sizing: content-box; }
+.lf-toast-viewport--bottom .lf-toast-region--fixed { width: 100%; }
+.lf-toast.lf-toast--student-feedback {
+  border-radius: 8px; padding: 24px 32px; gap: 12px;
+  background: var(--ui-color-primary); color: var(--lf-color-text-inverse);
+}
+.lf-toast--student-feedback .lf-toast__title { padding-inline-end: 40px; font-size: 36px; line-height: 44px; }
+.lf-toast--student-feedback .lf-toast__message,
+.lf-toast--student-feedback .lf-loading { color: inherit; }
+.lf-toast--student-feedback .lf-toast__message { font-size: 18px; line-height: 24px; }
+.lf-toast--student-feedback .lf-toast__close img { filter: brightness(0) invert(1); }
+.lf-toast--student-feedback .lf-toast__close:focus-visible { outline-color: currentColor; }
+@media (max-width: 1600px) {
+  .lf-student-toast-anchor { width: min(560px, calc(100% - 48px)); }
+  .lf-toast--student-feedback .lf-toast__title { font-size: var(--lf-font-size-24); line-height: 32px; }
+}
+@media (max-width: 600px) {
+  .lf-student-toast-anchor { right: 16px; bottom: max(16px, env(safe-area-inset-bottom)); width: calc(100% - 32px); }
+  .lf-toast.lf-toast--student-feedback { padding: 20px 16px; }
+  .lf-toast--student-feedback .lf-toast__title { font-size: var(--lf-font-size-20); line-height: 28px; }
+}

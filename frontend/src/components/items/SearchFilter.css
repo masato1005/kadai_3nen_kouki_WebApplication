@@ -1,0 +1,112 @@
+.lf-search-filter { box-sizing: border-box; position: relative; width: 100%; min-width: 0; padding: 32px; border: 1px solid black; border-radius: 12px; background: var(--lf-color-background); font-family: var(--lf-font-family-jp); letter-spacing: 0; }
+.lf-search-filter__body { display: flex; flex-direction: column; gap: 27px; min-width: 0; }
+.lf-search-filter__body[hidden] { display: none; }
+.lf-search-filter__toggle { position: absolute; z-index: 2; right: 12px; top: 11px; width: 64px; height: 64px; padding: 0; background: transparent; border: 0; cursor: pointer; }
+.lf-search-filter__toggle img { display: block; width: 64px; height: 64px; opacity: .6; transform: rotate(90deg); }
+.lf-search-filter__toggle[aria-expanded='false'] img { transform: rotate(-90deg); }
+.lf-search-filter__summary { margin: 0; padding-right: 64px; min-height: 30px; font: 500 var(--lf-font-size-24)/30px var(--lf-font-family-jp); color: var(--lf-color-text-secondary); }
+.lf-search-filter:has(.lf-search-filter__toggle[aria-expanded='false']) { min-height: 96px; }
+.lf-search-filter__number { width: 100%; position: relative; padding-bottom: 27px; }
+.lf-search-filter__number > .lf-form-field { width: min(597px, calc(100% - 64px)); }
+.lf-search-filter__number-input { position: relative; }
+.lf-search-filter__number-input > img { position: absolute; z-index: 1; top: 50%; left: 24px; width: 32px; height: 32px; transform: translateY(-50%); pointer-events: none; }
+.lf-search-filter__number-input .lf-input { padding-left: 64px; width: 100%; min-height: 74px; }
+.lf-category-chips .lf-category-chips__label { margin: 0 64px 16px 0; font-size: var(--lf-font-size-20); font-weight: 500; line-height: 24px; }
+.lf-category-chips__options { display: flex; flex-wrap: wrap; gap: 16px; }
+.lf-category-chips button { max-width: 100%; min-height: 58px; padding: 16px 12px; border: 1px solid var(--lf-color-border-control); border-radius: 38px; background: var(--lf-color-background); color: var(--lf-color-text-primary); font: 500 var(--lf-font-size-20)/24px var(--lf-font-family-jp); overflow-wrap: anywhere; }
+.lf-category-chips button[aria-pressed='true'] { color: white; background: var(--ui-color-primary, var(--lf-color-student-main)); }
+.lf-category-chips button:disabled { opacity: .5; cursor: not-allowed; }
+.lf-search-filter button:focus-visible { outline: 3px solid var(--ui-color-primary, var(--lf-color-student-main)); outline-offset: 3px; }
+.lf-search-filter__fields { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 300px), 1fr)); align-items: start; gap: 24px; border-top: 1px solid black; padding-top: 27px; }
+.lf-search-filter__fields > * { min-width: 0; }
+.lf-search-filter .lf-form-field__label { font-size: var(--lf-font-size-20); color: var(--lf-color-text-secondary); font-weight: 500; }
+.lf-search-filter__actions { display: flex; flex-wrap: wrap; gap: 24px; align-items: center; padding-top: 32px; }
+.lf-search-filter__actions .app-button { min-height: 66px; padding: 16px 64px; font-size: var(--lf-font-size-24); line-height: 30px; }
+.lf-search-filter__actions > button:last-child { border: 0; background: var(--lf-color-background); min-height: 44px; font: 500 var(--lf-font-size-20)/1.5 var(--lf-font-family-jp); }
+@media (max-width: 960px) { .lf-search-filter { padding: 24px; } }
+
+/* Figma 913: 364px controls, 21px horizontal gaps, 27px row gaps; one divider only. */
+.lf-search-filter__number::after { content: ''; position: absolute; inset-inline: 0; bottom: 0; height: 1px; background: var(--lf-color-border-control); }
+.lf-category-chips__options { flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none; }
+.lf-category-chips__options button { flex: none; }
+.lf-category-chips__options button:focus-visible { outline-offset: -3px; }
+.lf-search-filter__fields { display: flex; flex-wrap: wrap; align-items: flex-end; gap: 27px 21px; border: 0; padding: 0; }
+.lf-search-filter__fields > .lf-multi, .lf-search-filter__fields > .lf-form-field { flex: 0 1 364px; width: 364px; max-width: 100%; }
+.lf-search-filter__actions { flex: none; align-items: flex-end; align-self: flex-end; gap: 21px; padding: 0; max-width: 100%; }
+.lf-search-filter__actions .app-button { min-height: 67px; padding: 18px 64px; line-height: 29px; }
+.lf-search-filter__actions > button:last-child { min-height: 56px; padding: 16px 10px; font: 400 20px/24px var(--lf-font-family-jp); }
+.lf-search-filter__location { flex: 1 1 539px; min-width: min(100%, 539px); }
+.lf-search-filter__location > p { margin: 0 0 8px; color: var(--lf-color-text-secondary); font: 500 20px/24px var(--lf-font-family-jp); }
+.lf-search-filter__location > div { display: flex; gap: 8px; }
+.lf-search-filter__location .lf-form-field { flex: 1 1 0; }
+.lf-search-filter__location .lf-form-field:last-child { flex: 0 1 200px; }
+.lf-search-filter__location .lf-form-field__label-row { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+.lf-search-filter .lf-multi__trigger:disabled { opacity: 1; background-color: var(--lf-color-background); }
+
+/* Figma's closed date field uses the same chevron; keep the native date picker/keyboard. */
+.lf-search-filter__date { position: relative; min-width: 0; }
+.lf-search-filter__date input { appearance: none; cursor: pointer; background-image: url('../ui/assets/select-chevron.svg'); background-repeat: no-repeat; background-origin: border-box; background-position: right 13.2929px top calc(50% + .35355px); }
+.lf-search-filter__date input[data-empty='true']::-webkit-datetime-edit { visibility: hidden; }
+.lf-search-filter__date input::-webkit-calendar-picker-indicator { position: absolute; inset: 0; width: auto; height: auto; margin: 0; opacity: 0; cursor: pointer; }
+.lf-search-filter__date > span { position: absolute; left: 24px; top: 50%; transform: translateY(-50%); color: var(--lf-color-text-placeholder); font: 400 20px/24px var(--lf-font-family-jp); pointer-events: none; }
+
+.lf-search-filter__location select:has(> option[value='']:checked) { background-color: white; border-color: var(--lf-color-text-placeholder); background-image: none; }
+
+.lf-search-filter__location-control { position: relative; }
+.lf-search-filter__location-control > img { position: absolute; right: 13.2929px; top: calc(50% + .35355px); transform: translateY(-50%); pointer-events: none; }
+
+@media (max-width: 1600px) {
+  .lf-search-filter { padding: 20px; }
+  .lf-search-filter__body { gap: 20px; }
+  .lf-search-filter__number { padding-bottom: 20px; }
+  .lf-search-filter__number > .lf-form-field { width: min(440px, calc(100% - 52px)); }
+  .lf-search-filter__number-input .lf-input { min-height: 48px; padding-left: 52px; }
+  .lf-search-filter__number-input > img { left: 12px; }
+  .lf-search-filter__toggle, .lf-search-filter__toggle img { width: 48px; height: 48px; }
+  .lf-search-filter__toggle { top: 16px; right: 12px; }
+  .lf-search-filter:has(.lf-search-filter__toggle[aria-expanded='false']) { min-height: 80px; }
+  .lf-search-filter__summary { font-size: 18px; line-height: 28px; }
+  .lf-category-chips .lf-category-chips__label { margin-bottom: 12px; font-size: 16px; line-height: 24px; }
+  .lf-category-chips__options { gap: 12px; }
+  .lf-category-chips button { min-height: 44px; padding: 9px 12px; font-size: 16px; line-height: 24px; }
+  .lf-search-filter__fields { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); align-items: end; gap: 16px; }
+  .lf-search-filter__fields > .lf-multi, .lf-search-filter__fields > .lf-form-field { width: auto; }
+  .lf-search-filter .lf-form-field__label, .lf-search-filter__location > p { font-size: 16px; line-height: 24px; }
+  .lf-search-filter__location { min-width: 0; }
+  .lf-search-filter__location .lf-form-field:last-child { flex: 1 1 0; }
+  .lf-search-filter__actions { grid-column: span 2; gap: 12px; align-items: end; }
+  .lf-search-filter__actions .app-button { min-height: 48px; padding: 11px 24px; font-size: 18px; line-height: 24px; }
+  .lf-search-filter__actions > button:last-child { min-height: 48px; padding: 12px 8px; font-size: 16px; line-height: 24px; }
+  .lf-search-filter__date > span { left: 16px; font-size: 16px; line-height: 24px; }
+}
+@media (max-width: 1100px) {
+  .lf-search-filter:not([data-search-variant='admin']) .lf-search-filter__fields { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .lf-search-filter:not([data-search-variant='admin']) .lf-search-filter__actions { grid-column: 1 / -1; }
+}
+@media (max-width: 600px) {
+  .lf-search-filter { padding: 16px; }
+  .lf-search-filter__body { gap: 16px; }
+  .lf-search-filter__number { padding-bottom: 16px; }
+  .lf-search-filter__number > .lf-form-field { width: calc(100% - 44px); }
+  .lf-search-filter__toggle { top: 12px; right: 8px; width: 44px; height: 48px; }
+  .lf-search-filter__toggle img { width: 44px; height: 44px; }
+  /* Two swipeable rows avoid a tall wall of categories; only this strip scrolls. */
+  .lf-category-chips__options { display: grid; grid-template-rows: repeat(2, auto); grid-auto-flow: column; grid-auto-columns: max-content; gap: 8px; overflow-x: auto; scrollbar-width: thin; padding-bottom: 4px; }
+  .lf-category-chips button { min-width: 0; }
+  .lf-search-filter__fields, .lf-search-filter:not([data-search-variant='admin']) .lf-search-filter__fields { grid-template-columns: minmax(0, 1fr); gap: 16px; }
+  .lf-search-filter__location, .lf-search-filter__actions { grid-column: auto; }
+  .lf-search-filter__actions { width: 100%; flex-wrap: wrap; }
+  .lf-search-filter__actions .app-button { flex: 1 1 140px; }
+}
+
+.lf-search-filter__toggle-label { display: none; }
+@media (max-width: 600px) {
+  .lf-search-filter { padding: 12px 16px; }
+  .lf-search-filter__toggle { position: static; display: flex; align-items: center; justify-content: space-between; gap: 12px; width: 100%; height: 48px; font: 500 16px/24px var(--lf-font-family-jp); color: var(--lf-color-text-primary); text-align: left; }
+  .lf-search-filter__toggle-label { display: block; }
+  .lf-search-filter__toggle img { flex: none; }
+  .lf-search-filter__summary { display: none; }
+  .lf-search-filter:has(.lf-search-filter__toggle[aria-expanded='false']) { min-height: 0; }
+  .lf-search-filter__body:not([hidden]) { margin-top: 12px; padding-top: 16px; border-top: 1px solid var(--lf-color-border-control); }
+  .lf-search-filter__number > .lf-form-field { width: 100%; }
+}

@@ -1,0 +1,15 @@
+.form-preview { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--lf-space-24); }
+.form-preview__references { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 620px), 1fr)); gap: var(--lf-space-24); align-items: start; }
+.form-preview__references figure { max-inline-size: 100%; min-inline-size: 0; margin: 0; }
+.form-preview__references figcaption { margin-bottom: var(--lf-space-12); font-size: var(--lf-font-size-12); color: var(--lf-color-text-secondary); }
+.form-preview__reference-wide { grid-column: 1 / -1; }
+.form-preview__themes { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--lf-space-24); }
+.form-preview__theme { min-inline-size: 0; display: flex; flex-direction: column; gap: var(--lf-space-24); padding: var(--lf-space-24); border: 1px solid var(--ui-color-primary); border-radius: var(--lf-radius-control); }
+.form-preview__theme h3 { color: var(--ui-color-primary-dark); }
+.form-preview__theme h4 { margin: 0; font-family: inherit; font-size: var(--lf-font-size-20); font-weight: var(--lf-font-weight-bold); color: var(--lf-color-text-primary); }
+.form-preview__actions { display: flex; flex-wrap: wrap; align-items: start; gap: var(--lf-space-12); }
+.form-preview__validation { min-inline-size: 0; display: grid; gap: var(--lf-space-24); padding-top: var(--lf-space-24); border-top: 1px solid var(--lf-color-border-login); }
+.form-preview__readout { color: var(--lf-color-text-secondary); font-size: var(--lf-font-size-14); overflow-wrap: anywhere; }
+/* Development-only static Focus sample; the actual :focus rule is verified with Tab. */
+.form-preview [data-form-focus] { border-color: var(--ui-color-primary); box-shadow: 0 0 0 3px color-mix(in srgb, var(--ui-color-primary) 20%, transparent); }
+@media (min-width: 1200px) { .form-preview__themes { grid-template-columns: repeat(2, minmax(0, 1fr)); } }

@@ -1,0 +1,45 @@
+/* UI-07: scoped styles. Figma 211/223 + 903/906/907; state/touch behavior is supplemental. */
+.lf-image-upload, .lf-image-viewer, .lf-publication, .lf-status-selector { min-width: 0; font-family: var(--lf-font-family-jp); color: var(--lf-color-text-primary); }
+.lf-admin-label { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; margin: 0 0 12px; font: 500 var(--lf-font-size-20)/1.5 var(--lf-font-family-jp); }
+.lf-admin-hint { margin: 8px 0; font-size: var(--lf-font-size-16); overflow-wrap: anywhere; }
+.lf-image-upload__grid { display: flex; flex-wrap: wrap; align-items: start; gap: 24px; margin-bottom: 24px; }
+.lf-image-upload__item { position: relative; display: grid; justify-items: center; gap: 12px; width: 300px; max-width: 100%; }
+.lf-image-upload__add { box-sizing: border-box; width: 300px; max-width: 100%; aspect-ratio: 1; display: flex; flex-direction: column; align-items: center; gap: 50px; padding: 68px 24px 24px; border: 1px solid var(--lf-color-text-primary); border-radius: 12px; background: #d9d9d9; color: var(--lf-color-text-primary); font: 400 var(--lf-font-size-20)/1.2 var(--lf-font-family-jp); cursor: pointer; }
+.lf-image-upload__add > img { flex: none; display: block; }
+.lf-image-upload__add > span { max-width: 202px; text-align: left; }
+.lf-image-upload__remove { position: absolute; top: 12px; right: 12px; display: grid; place-items: center; width: 44px; height: 44px; padding: 0; border: 0; border-radius: 6px; background: transparent; }
+.lf-image-action.app-button { min-height: 46px; height: auto; min-width: 0; max-width: 100%; width: auto; padding: 10px; border: 1px solid var(--lf-color-text-primary); border-radius: 6px; font: 500 var(--lf-font-size-20)/1.2 var(--lf-font-family-jp); }
+.lf-image-action.app-button .app-button__label { white-space: normal; }
+.lf-image-viewer { width: 300px; max-width: 100%; }
+.lf-image-viewer > .lf-item-image { box-sizing: border-box; width: 100%; height: auto; aspect-ratio: 1; border: 1px solid var(--lf-color-text-primary); border-radius: 12px; }
+.lf-image-viewer__navigation { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-top: 8px; font-size: var(--lf-font-size-16); }
+.lf-image-viewer__navigation button { display: grid; place-items: center; flex: none; width: 44px; height: 44px; padding: 0; border: 0; background: transparent; }
+.lf-image-viewer__navigation img { width: 32px; height: 32px; border: 1px solid var(--lf-color-text-primary); border-radius: 3px; }
+.lf-image-viewer__navigation button:last-child img { transform: rotate(180deg); }
+.lf-image-viewer__dots { display: flex; justify-content: center; flex-wrap: wrap; }
+.lf-image-viewer__dots button { display: grid; place-items: center; width: 44px; height: 44px; padding: 0; border: 0; background: transparent; }
+.lf-image-viewer__dots span { width: 6px; height: 6px; border-radius: 50%; background: var(--lf-color-text-tertiary); }
+.lf-image-viewer__dots [aria-pressed='true'] span { background: var(--lf-color-text-primary); }
+.lf-publication .lf-choice { align-items: center; }
+.lf-status-selector { max-width: 100%; }
+.lf-status-selector--edit .lf-radio-group { border: 1px solid var(--lf-color-text-primary); padding: 24px 32px; width: fit-content; max-width: 100%; }
+.lf-status-selector--edit legend { width: auto; }
+.lf-status-selector--search .lf-multi__panel { padding: 24px 32px; border-color: var(--lf-color-text-primary); }
+.lf-status-selector--search .lf-choice__label { font-family: var(--lf-font-family-jp); }
+.lf-status-selector--search .lf-checkbox, .lf-admin-table .lf-checkbox { appearance: none; width: 32px; height: 32px; flex: 0 0 32px; margin: 0; border: 1px solid var(--lf-color-text-primary); border-radius: 4px; background: var(--lf-color-background); }
+.lf-status-selector--search .lf-checkbox:checked, .lf-admin-table .lf-checkbox:checked { background: var(--lf-color-text-primary) url('./assets/status-check.svg') center no-repeat; }
+.lf-admin-table .lf-checkbox:indeterminate { background: linear-gradient(var(--lf-color-text-inverse),var(--lf-color-text-inverse)) center / 18px 2px no-repeat var(--lf-color-text-primary); }
+.lf-image-upload button:focus-visible, .lf-image-viewer button:focus-visible { outline: 3px solid var(--ui-color-primary, var(--lf-color-admin-main)); outline-offset: 3px; }
+.lf-image-upload button:disabled, .lf-image-viewer button:disabled { opacity: .55; cursor: not-allowed; }
+@media (forced-colors: active) { .lf-status-selector--search .lf-checkbox, .lf-admin-table .lf-checkbox { appearance: auto; } }
+
+@media (max-width: 1600px) {
+  .lf-admin-label { font-size: 16px; line-height: 24px; margin-bottom: 8px; }
+  .lf-admin-hint { font-size: 14px; line-height: 22px; }
+  .lf-image-upload__grid { gap: 16px; margin-bottom: 16px; }
+  .lf-image-upload__item, .lf-image-upload__add, .lf-image-viewer { width: 240px; }
+  .lf-image-upload__add { padding: 40px 20px 20px; gap: 32px; font-size: 16px; line-height: 24px; }
+  .lf-image-action.app-button { min-height: 44px; padding: 8px 12px; font-size: 16px; line-height: 24px; }
+  .lf-status-selector--edit .lf-radio-group { padding: 16px 20px; }
+  .lf-status-selector--search .lf-multi__panel { padding: 12px 0; }
+}

@@ -1,0 +1,129 @@
+/* 1101 / 221 placed frames: outer 1920x103; main group is 107px tall at y=-2. */
+.lf-header-shell { container: lf-header / inline-size; width: 100%; min-width: 0; }
+.lf-header { box-sizing: border-box; width: 100%; min-width: 0; height: 103px; display: flex; align-items: center; justify-content: space-between; gap: 24px; padding: 0 40px; background: var(--lf-color-background); box-shadow: var(--lf-shadow-header); font-family: var(--lf-font-family-jp); letter-spacing: var(--lf-letter-spacing); }
+.lf-header__main { flex: none; display: flex; align-items: center; gap: 64px; height: 107px; }
+.lf-header__brand { flex: none; padding-block: 32px; font: 900 36px/43px var(--lf-font-family-jp); color: var(--ui-color-primary); white-space: nowrap; }
+.lf-header__brand > a, .lf-header__brand > span { display: block; }
+.lf-header__brand a { color: inherit; text-decoration: none; }
+.lf-header .lf-navigation { flex: none; height: 107px; }
+.lf-navigation { min-width: 0; font-family: var(--lf-font-family-jp); letter-spacing: var(--lf-letter-spacing); }
+.lf-navigation__list { list-style: none; margin: 0; padding: 0; display: flex; flex-wrap: wrap; align-items: stretch; gap: 0 40px; height: 100%; }
+.lf-navigation__list > li { display: flex; min-width: 0; }
+.lf-navigation__item { box-sizing: border-box; display: flex; align-items: center; justify-content: center; min-height: 48px; padding: 0; border: 0; border-radius: 0; background: transparent; color: var(--lf-color-text-tertiary); font: 500 24px/29px var(--lf-font-family-jp); text-decoration: none; white-space: nowrap; cursor: pointer; }
+.lf-navigation__item--selected { color: var(--ui-color-primary, var(--lf-color-student-main)); box-shadow: inset 0 -3px currentColor; font-weight: 700; }
+/* Student strokeAlign=CENTER: half the 3px stroke lies outside the 107px group. */
+.lf-header[data-ui-theme='student'] .lf-navigation__item--selected { position: relative; box-shadow: none; }
+.lf-header[data-ui-theme='student'] .lf-navigation__item--selected::after { content: ''; position: absolute; inset-inline: 0; bottom: -1.5px; height: 3px; background: currentColor; }
+/* In the admin placed variant the 3px bottom stroke participates in auto layout.
+   box-shadow: inset はサブピクセル環境で左右端に線が滲むため、::after で下線のみ描画する。 */
+.lf-header[data-ui-theme='admin'] .lf-navigation__item--selected { position: relative; box-shadow: none; padding-bottom: 3px; }
+.lf-header[data-ui-theme='admin'] .lf-navigation__item--selected::after { content: ''; position: absolute; inset-inline: 0; bottom: 0; height: 3px; background: currentColor; pointer-events: none; }
+.lf-navigation__item[aria-disabled='true'] { color: var(--lf-color-text-tertiary); cursor: default; }
+.lf-header__account { flex: none; display: flex; align-items: center; gap: 24px; margin-left: auto; color: var(--lf-color-text-primary); font: 500 24px/29px var(--lf-font-family-jp); white-space: nowrap; }
+.lf-header__logout { flex: none; min-height: 44px; padding: 8px 0; border: 0; background: transparent; color: inherit; font: inherit; cursor: pointer; }
+.lf-header__logout:disabled { opacity: .5; cursor: not-allowed; }
+.lf-header a:focus-visible, .lf-header button:focus-visible, .lf-navigation__item:focus-visible { outline: 3px solid var(--ui-color-primary, var(--lf-color-student-main)); outline-offset: 3px; }
+.lf-page-container { box-sizing: border-box; width: 100%; max-width: 1920px; min-width: 0; margin-inline: auto; padding: 32px var(--lf-space-80) var(--lf-space-80); overflow-wrap: anywhere; font-family: var(--lf-font-family-jp); letter-spacing: var(--lf-letter-spacing); }
+.lf-page-container > * { min-width: 0; max-width: 100%; }
+.lf-page-title { margin: 0 0 var(--lf-space-16); color: var(--lf-color-text-primary); font: 700 var(--lf-font-size-32)/38px var(--lf-font-family-jp); overflow-wrap: anywhere; }
+/* 管理者画面のページ見出しは大画面で 36px / bold に統一する */
+[data-ui-theme='admin']:not(.admin-login) .lf-page-title { font-size: var(--lf-font-size-36); line-height: 44px; font-weight: var(--lf-font-weight-bold); }
+/* Glyph-image comparison: local Noto baseline differs from Figma AUTO by 1-2px. */
+.lf-header__brand-text { display: block; position: relative; top: -2px; }
+.lf-header__glyph { display: block; position: relative; top: -1px; }
+
+/* Responsive supplement: Figma supplies 1920px screens, not device-specific frames.
+   Header queries use available component width, so nested previews also fit. */
+@container lf-header (max-width: 1420px) {
+  .lf-header { height: 80px; padding-inline: 24px; gap: 20px; }
+  .lf-header__main { height: 80px; gap: 28px; min-width: 0; }
+  .lf-header__brand { padding-block: 0; font-size: 28px; line-height: 36px; }
+  .lf-header .lf-navigation { height: 80px; }
+  .lf-navigation__list { flex-wrap: nowrap; column-gap: 20px; }
+  .lf-navigation__item { min-height: 44px; font-size: 20px; line-height: 26px; }
+  .lf-header__account { font-size: 18px; line-height: 24px; gap: 16px; }
+  .lf-header[data-ui-theme='student'] .lf-navigation__item--selected::after { bottom: 0; }
+}
+@container lf-header (max-width: 1199px) {
+  .lf-header { height: 72px; gap: 16px; }
+  .lf-header__main { height: 72px; gap: 20px; }
+  .lf-header__brand { font-size: 24px; line-height: 30px; }
+  .lf-header .lf-navigation { height: 72px; }
+  .lf-navigation__list { column-gap: 16px; }
+  .lf-navigation__item { font-size: 16px; line-height: 24px; }
+  .lf-header__account { font-size: 16px; gap: 12px; }
+}
+@container lf-header (max-width: 959px) {
+  .lf-header { height: auto; flex-wrap: wrap; gap: 0 16px; }
+  .lf-header__main { display: contents; }
+  .lf-header__brand { padding-block: 16px; }
+  .lf-header .lf-navigation { order: 3; flex-basis: 100%; height: auto; }
+  .lf-navigation__list { flex-wrap: wrap; }
+  .lf-navigation__item { min-height: 48px; }
+}
+@container lf-header (max-width: 599px) {
+  .lf-header { padding-inline: 16px; }
+  .lf-header__brand { font-size: 24px; line-height: 30px; }
+  .lf-header__account { font-size: 14px; line-height: 22px; gap: 12px; }
+  .lf-navigation__list { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0 12px; }
+  .lf-navigation__list > li { min-width: 0; }
+  .lf-navigation__item { width: 100%; white-space: normal; overflow-wrap: anywhere; text-align: center; padding: 8px 0; font-size: 16px; line-height: 24px; }
+}
+@media (max-width: 1600px) {
+  .lf-page-container { padding: 24px 32px 48px; }
+  .lf-page-title, [data-ui-theme='admin']:not(.admin-login) .lf-page-title { font-size: 28px; line-height: 36px; margin-bottom: 16px; }
+}
+@media (max-width: 1100px) { .lf-page-container { padding-inline: 24px; } }
+@media (max-width: 600px) {
+  .lf-page-container { padding: 24px 16px 32px; }
+  .lf-page-title, [data-ui-theme='admin']:not(.admin-login) .lf-page-title { font-size: 24px; line-height: 32px; }
+}
+
+/* Mobile disclosure is a navigation panel, not an ARIA menu or a modal. */
+.lf-header__menu-toggle { display: none; }
+@media (max-width: 600px) {
+  .lf-header-shell { position: relative; z-index: 50; }
+  .lf-header.lf-header--mobile { position: relative; height: 64px; min-height: 64px; padding: 0 16px; flex-wrap: nowrap; gap: 16px; }
+  .lf-header--mobile .lf-header__main { display: block; height: auto; }
+  .lf-header--mobile .lf-header__brand { padding: 0; font-size: 24px; line-height: 30px; }
+  .lf-header--mobile .lf-header__brand a { min-height: 44px; display: flex; align-items: center; }
+  .lf-header__menu-toggle { display: flex; flex: none; align-items: center; justify-content: center; width: 44px; height: 44px; padding: 0; border: 1px solid var(--ui-color-primary); border-radius: 8px; color: var(--ui-color-primary); background: var(--lf-color-background); }
+  .lf-header__menu-icon, .lf-header__menu-icon::before, .lf-header__menu-icon::after, .lf-header__menu-icon > span { display: block; width: 24px; }
+  .lf-header__menu-icon { position: relative; height: 18px; }
+  .lf-header__menu-icon::before, .lf-header__menu-icon::after, .lf-header__menu-icon > span { content: ''; position: absolute; height: 2px; background: currentColor; }
+  .lf-header__menu-icon::before { top: 0; }
+  .lf-header__menu-icon > span { top: 8px; }
+  .lf-header__menu-icon::after { bottom: 0; }
+  .lf-header__mobile-panel { position: absolute; top: 100%; left: 0; right: 0; padding: 12px 16px 16px; max-height: calc(100dvh - 64px); overflow: auto; background: var(--lf-color-background); border-top: 1px solid var(--lf-color-border-login); box-shadow: var(--lf-shadow-header); }
+  .lf-header__mobile-panel[hidden] { display: none; }
+  .lf-header--mobile .lf-navigation { height: auto; width: 100%; }
+  .lf-header--mobile .lf-navigation__list { display: flex; flex-direction: column; gap: 4px; }
+  .lf-header--mobile .lf-navigation__item { min-height: 48px; padding: 12px 16px; justify-content: flex-start; font-size: 16px; line-height: 24px; border-radius: 6px; text-align: left; }
+  .lf-header--mobile .lf-navigation__item--selected { background: var(--ui-color-primary-soft); box-shadow: none; }
+  .lf-header--mobile[data-ui-theme='admin'] .lf-navigation__item--selected { border-left: 0; border-radius: 0; }
+  .lf-header--mobile[data-ui-theme='student'] .lf-navigation__item--selected::after,
+  .lf-header--mobile[data-ui-theme='admin'] .lf-navigation__item--selected::after { display: none; }
+  .lf-header--mobile .lf-header__account { margin: 12px 0 0; padding-top: 12px; border-top: 1px solid var(--lf-color-border-login); justify-content: space-between; font-size: 16px; line-height: 24px; }
+  .lf-header--mobile .lf-header__user { min-width: 0; overflow-wrap: anywhere; white-space: normal; }
+}
+
+/* 管理者ヘッダーのFindlyロゴを全管理画面（A-01〜A-06）で拾得物検索(A-02)と統一する */
+.lf-header[data-ui-theme='admin'] .lf-header__brand:has(.a02-logo) { padding: 0; }
+.lf-header[data-ui-theme='admin'] .a02-logo { display: block; position: relative; width: 250px; height: 77px; overflow: hidden; }
+.lf-header[data-ui-theme='admin'] .a02-logo img { position: absolute; width: 100%; max-width: none; height: 187.99%; top: -41.38%; left: 0; }
+@media (max-width: 1600px) {
+  .lf-header[data-ui-theme='admin'] .a02-logo { width: 180px; height: 55.44px; }
+}
+@media (max-width: 600px) {
+  .lf-header[data-ui-theme='admin'] .a02-logo { width: 140px; height: 43.12px; }
+}
+
+/* Student branding uses the same displayed size as the administrator header. */
+.lf-header[data-ui-theme='student'] .lf-header__brand:has(.lf-student-logo) { padding: 0; }
+.lf-student-logo { display: block; width: 250px; height: 77px; object-fit: contain; }
+@media (max-width: 1600px) {
+  .lf-student-logo { width: 180px; height: 55.44px; }
+}
+@media (max-width: 600px) {
+  .lf-student-logo { width: 140px; height: 43.12px; }
+}

@@ -1,0 +1,141 @@
+/* UI-03-A. Only lf-* elements opt into these rules. No Bootstrap/global overrides. */
+.lf-form-control {
+  box-sizing: border-box;
+  display: block;
+  inline-size: 100%;
+  max-inline-size: 100%;
+  min-inline-size: 0;
+  margin: 0;
+  padding: var(--lf-space-20) var(--lf-space-16) var(--lf-space-20) var(--lf-space-24);
+  border: 1px solid var(--lf-color-border-control);
+  border-radius: var(--lf-radius-control);
+  background-color: var(--lf-color-background);
+  color: var(--lf-color-text-primary);
+  font-family: var(--lf-font-family-jp);
+  font-size: var(--lf-font-size-20);
+  font-weight: var(--lf-font-weight-regular);
+  /* Web line boxes follow measured text bounds; Figma's line-height is AUTO. */
+  line-height: 24px;
+  letter-spacing: var(--lf-letter-spacing);
+  box-shadow: none;
+}
+.lf-form-control::placeholder { color: var(--lf-color-text-placeholder); opacity: 1; }
+/* 管理者画面では入力済み・選択済みを medium(500)、プレースホルダー・未選択を regular(400) に統一する */
+[data-ui-theme='admin']:not(.admin-login) .lf-form-control:not(.lf-form-control--login) {
+  font-family: var(--lf-font-family-jp);
+  font-weight: var(--lf-font-weight-medium);
+}
+[data-ui-theme='admin']:not(.admin-login) .lf-form-control:not(.lf-form-control--login)::placeholder,
+[data-ui-theme='admin']:not(.admin-login) .lf-select:has(> option[value='']:checked),
+[data-ui-theme='admin']:not(.admin-login) .lf-multi__trigger--empty,
+[data-ui-theme='admin']:not(.admin-login) .lf-single-cascade__trigger.is-empty,
+[data-ui-theme='admin']:not(.admin-login) .a01-time-trigger[data-empty='true'] {
+  font-weight: var(--lf-font-weight-regular);
+}
+[data-ui-theme='admin']:not(.admin-login) .lf-required-badge { font-family: var(--lf-font-family-jp); }
+.lf-input { block-size: 66px; }
+.lf-form-control--login {
+  block-size: 40px;
+  padding: 0 var(--lf-space-12);
+  border-color: var(--lf-color-border-login);
+  border-radius: var(--lf-radius-login-control);
+  font-family: Inter, var(--lf-font-family-jp);
+  font-size: var(--lf-font-size-14);
+  line-height: 17px;
+}
+.lf-form-control--search {
+  block-size: 74px;
+  padding-inline: var(--lf-space-64) var(--lf-space-8);
+  background-image: url('./assets/search.png');
+  background-repeat: no-repeat;
+  background-position: left var(--lf-space-24) center;
+  background-size: 32px 32px;
+}
+.lf-select { padding-inline-end: 36px; }
+.lf-select:not([multiple]):is(:not([size]), [size='0'], [size='1']) {
+  appearance: none;
+  block-size: 66px;
+  background-image: url('./assets/select-chevron.svg');
+  background-repeat: no-repeat;
+  /* Preserve the SVG's intrinsic 13.4142 x 8.12132 dimensions and stroked bounds. */
+  background-origin: border-box;
+  background-position: right 13.2929px top calc(50% + 0.35355px);
+}
+.lf-select:has(> option[value='']:checked) { color: var(--lf-color-text-placeholder); }
+.lf-select option { color: var(--lf-color-text-primary); background: var(--lf-color-background); }
+.lf-select option:disabled { color: var(--lf-color-text-placeholder); }
+.lf-textarea {
+  min-block-size: 98px;
+  padding: var(--lf-space-24) var(--lf-space-8) var(--lf-space-48) var(--lf-space-24);
+  resize: vertical;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+.lf-form-control:focus {
+  outline: 0;
+  border-color: var(--ui-color-primary, var(--lf-color-student-main));
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--ui-color-primary, var(--lf-color-student-main)) 20%, transparent);
+}
+.lf-form-control[aria-invalid='true'] { border-color: var(--lf-color-danger); }
+.lf-form-control[aria-invalid='true']:focus {
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--lf-color-danger) 20%, transparent);
+}
+.lf-form-control:disabled { background-color: var(--bs-secondary-bg, #e9ecef); opacity: 1; cursor: not-allowed; }
+.lf-form-field { min-inline-size: 0; display: flex; flex-direction: column; gap: var(--lf-space-8); }
+.lf-form-field__label-row { display: flex; flex-wrap: wrap; align-items: center; gap: var(--lf-space-10); }
+.lf-form-field__label {
+  margin: 0;
+  color: var(--lf-color-text-primary);
+  font-family: var(--lf-font-family-jp);
+  font-size: var(--lf-font-size-20);
+  font-weight: var(--lf-font-weight-medium);
+  line-height: 24px;
+  letter-spacing: var(--lf-letter-spacing);
+  overflow-wrap: anywhere;
+}
+.lf-form-field--login { gap: var(--lf-space-6); }
+.lf-form-field--login .lf-form-field__label { font-family: Inter, var(--lf-font-family-jp); font-size: var(--lf-font-size-24); font-weight: var(--lf-font-weight-bold); line-height: 29px; }
+.lf-required-badge {
+  box-sizing: border-box;
+  display: inline-flex;
+  flex: 0 0 auto;
+  align-items: center;
+  justify-content: center;
+  min-inline-size: 50px;
+  min-block-size: 29px;
+  padding: var(--lf-space-4) var(--lf-space-8);
+  border: 1px solid var(--lf-color-danger);
+  border-radius: var(--lf-radius-badge);
+  color: var(--lf-color-danger);
+  font-family: Inter, var(--lf-font-family-jp);
+  font-size: var(--lf-font-size-16);
+  font-weight: var(--lf-font-weight-bold);
+  line-height: 19px;
+  letter-spacing: var(--lf-letter-spacing);
+  white-space: nowrap;
+}
+.lf-form-field__hint, .lf-error-message {
+  min-inline-size: 0;
+  max-inline-size: 100%;
+  margin: 0;
+  font-family: var(--lf-font-family-jp);
+  font-size: var(--lf-font-size-14);
+  line-height: var(--lf-line-height-body-current);
+  letter-spacing: var(--lf-letter-spacing);
+  overflow-wrap: anywhere;
+  white-space: pre-wrap;
+}
+.lf-form-field__hint { color: var(--lf-color-text-secondary); }
+.lf-error-message { color: var(--lf-color-danger); }
+@media (pointer: coarse) { .lf-form-control--login { min-block-size: 44px; } }
+
+/* Keep native login variants intact; all other inputs retain a 48px touch target. */
+@media (max-width: 1600px) {
+  .lf-form-control:not(.lf-form-control--login) { padding: 11px 16px; font-size: 16px; line-height: 24px; }
+  .lf-input:not(.lf-form-control--login), .lf-select:not([multiple]):is(:not([size]), [size='0'], [size='1']) { block-size: 48px; }
+  .lf-select:not(.lf-form-control--login) { padding-inline-end: 36px; }
+  .lf-form-control--search:not(.lf-form-control--login) { padding-inline-start: 52px; background-position: left 16px center; }
+  .lf-textarea { min-block-size: 104px; }
+  .lf-form-field:not(.lf-form-field--login) .lf-form-field__label { font-size: 16px; line-height: 24px; }
+  .lf-required-badge { min-inline-size: 44px; min-block-size: 24px; padding: 2px 6px; font-size: 14px; line-height: 18px; }
+}

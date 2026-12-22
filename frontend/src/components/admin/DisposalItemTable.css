@@ -1,0 +1,53 @@
+/* Figma 221/222/231: semantic table replaces separately positioned columns/lines. */
+.lf-admin-table { min-width: 0; max-width: 100%; color: var(--lf-color-text-primary); font-family: var(--lf-font-family-jp); letter-spacing: var(--lf-letter-spacing); }
+.lf-admin-table__heading { min-height: 52px; display: flex; align-items: center; margin: 0 0 24px; font: 700 var(--lf-font-size-32)/38px var(--lf-font-family-jp); overflow-wrap: anywhere; }
+/* 見出しを視覚的に隠す（aria-labelledby の参照先として DOM には残す） */
+.lf-admin-table__heading--hidden { position: absolute; width: 1px; height: 1px; min-height: 0; margin: -1px; padding: 0; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; border: 0; }
+.lf-admin-table__selection { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 16px; margin: 24px 0; }
+.lf-admin-table__selection p { margin: 0; font-size: var(--lf-font-size-28); font-weight: 700; }
+.lf-admin-table__scroll { box-sizing: border-box; margin-inline: auto; padding-left: 47px; width: 100%; max-width: 100%; overflow-x: auto; overscroll-behavior-x: contain; }
+.lf-admin-table__scroll:focus-visible { outline: 3px solid var(--ui-color-primary, var(--lf-color-admin-main)); outline-offset: 3px; }
+.lf-admin-table table { width: 100%; min-width: 1400px; table-layout: fixed; border-collapse: collapse; background: var(--lf-color-background); }
+.lf-admin-table th, .lf-admin-table td { border: 1px solid var(--lf-color-text-primary); padding: 8px 24px; text-align: left; vertical-align: middle; overflow-wrap: anywhere; }
+.lf-admin-table thead th { font-size: var(--lf-font-size-24); line-height: 29px; height: 61px; font-weight: 700; }
+.lf-admin-table tbody th, .lf-admin-table tbody td { height: 55px; font-size: var(--lf-font-size-24); line-height: 29px; font-weight: 700; }
+.lf-admin-table td:has(.lf-checkbox), .lf-admin-table th:has(.lf-checkbox) { width: 70px; padding: 8px 16px; }
+.lf-admin-table__photo { padding: 0 !important; }
+.lf-admin-table__photo .lf-item-image { height: 54px; font-size: var(--lf-font-size-12); }
+.lf-admin-table__action.app-button { left: 10px; min-height: 47px; height: auto; width: auto; min-width: 0; max-width: 100%; padding: 8px 16px; border: 1px solid var(--lf-color-text-primary); border-radius: 12px; font: 700 var(--lf-font-size-24)/29px var(--lf-font-family-jp); }
+.lf-admin-table__action .app-button__label { white-space: normal; overflow-wrap: anywhere; }
+.lf-admin-table__scroll-hint { font-size: var(--lf-font-size-14); margin: 8px 0; }
+
+.lf-admin-table td:has(> .lf-admin-table__action) { padding: 3px 8px; }
+
+/* Figma 221's action text/controls are offset within the outlined column. */
+.lf-admin-table table:has(.lf-admin-table__action) thead th:last-child { padding-left: 18px; }
+
+/* Width data stays in the component; CSS can reflow it without a page-scale transform. */
+.lf-admin-table__scroll { max-width: calc(var(--lf-table-width) + 47px); }
+.lf-admin-table table { width: var(--lf-table-width); min-width: var(--lf-table-width); }
+
+@media (max-width: 1600px) {
+  .lf-admin-table__heading { min-height: 44px; margin-bottom: 16px; font-size: 24px; line-height: 32px; }
+  .lf-admin-table__selection { gap: 12px; margin-block: 16px; }
+  .lf-admin-table__selection p { font-size: 18px; }
+  .lf-admin-table__scroll { max-width: 100%; padding-left: 0; }
+  .lf-admin-table table { width: 100%; min-width: 0; }
+  .lf-admin-table th, .lf-admin-table td { padding: 8px; }
+  .lf-admin-table thead th { height: 48px; font-size: 16px; line-height: 24px; }
+  .lf-admin-table tbody th, .lf-admin-table tbody td { height: 48px; font-size: 14px; line-height: 22px; }
+  .lf-admin-table td:has(.lf-checkbox), .lf-admin-table th:has(.lf-checkbox) { width: auto; padding: 6px 5px; }
+  .lf-admin-table td:has(.lf-checkbox) { position: relative; }
+  .lf-admin-table td .lf-choice { gap: 0; }
+  .lf-admin-table td .lf-checkbox { position: relative; z-index: 1; }
+  .lf-admin-table td .lf-choice__label::before { content: ''; position: absolute; inset: 0; }
+  .lf-admin-table__photo .lf-item-image { height: 48px; }
+  .lf-admin-table__action.app-button { left: 0; min-height: 44px; padding: 6px 4px; font-size: 16px; line-height: 22px; }
+  .lf-admin-table table:has(.lf-admin-table__action) thead th:last-child { padding-left: 8px; }
+  .lf-admin-table time { white-space: normal; }
+}
+
+@media (max-width: 700px) {
+  /* Admin phone use is secondary: preserve readable columns in a contained scroller. */
+  .lf-admin-table table { min-width: 880px; }
+}

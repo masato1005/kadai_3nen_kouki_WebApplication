@@ -1,0 +1,74 @@
+.s03-content { padding-block: clamp(24px, 2vw, 40px) clamp(32px, 4vw, 80px); }
+.s03-heading { display: flex; align-items: flex-start; gap: 8px; }
+.s03-heading p, .s03-memo > p { margin: 4px 0 0; color: var(--lf-color-text-secondary); }
+.s03-heading p { font-size: var(--lf-font-size-16); line-height: 1.6; }
+.s03-small-item-notice { margin-top: 6px; }
+.s03-back { display: grid; width: 44px; height: 44px; flex: none; place-items: center; }
+.s03-back img { width: 24px; height: 24px; }
+.s03-form { width: min(100%, 1134px); margin: 16px auto 0; display: grid; gap: clamp(20px, 2vw, 32px); text-align: left; }
+.s03-classification, .s03-place { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 16px; align-items: start; }
+.s03-place { grid-template-columns: minmax(0, 2fr) minmax(0, 1.8fr); }
+.s03-form .lf-single-cascade { border: 0; margin: 0; min-width: 0; padding: 0; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: inherit; }
+.s03-classification .lf-single-cascade { grid-column: span 2; }
+#s03-colors-panel .lf-checkbox:focus-visible { outline-color: var(--ui-color-primary); }
+.s03-form .lf-cascade__legend { position: absolute; width: 1px; height: 1px; clip-path: inset(50%); overflow: hidden; }
+.s03-memo { display: grid; gap: 12px; min-width: 0; }
+.s03-memo h2 { font-size: var(--lf-font-size-24); margin: 0; }
+.s03-memo > p { margin: 0; }
+.s03-date { width: calc((100% - 32px) / 3); }
+.s03-features .lf-form-field__hint { order: 1; }
+.s03-features .lf-textarea { order: 2; width: 100%; }
+.s03-actions { padding-top: clamp(12px, 2vw, 32px); }
+.s03-confirm.lf-modal { width: min(885px, calc(100% - 32px)); }
+.s03-confirm .lf-modal__header { padding-inline-end: 0; }
+.s03-confirm .lf-modal__actions { margin-top: 23px; }
+.s03-confirm p { margin: 0; }
+.s03-confirm dl { display: grid; gap: 8px; margin: 16px 0 0; }
+.s03-confirm dl > div { display: grid; grid-template-columns: minmax(6.5em, 1fr) minmax(0, 3fr); gap: 8px; }
+.s03-confirm dd { margin: 0; white-space: pre-wrap; }
+
+@media (min-width: 960px) {
+  .s03-confirm.lf-modal { padding: 48px; }
+  .s03-confirm .lf-modal__title { font-size: var(--lf-font-size-32); line-height: 38px; }
+  .s03-confirm .lf-modal__body { font-size: var(--lf-font-size-24); line-height: 29px; }
+  .s03-confirm .lf-modal__actions { gap: 24px; flex-wrap: nowrap; }
+  .s03-confirm .lf-modal__actions .app-button {
+    flex: none; min-height: 88px; padding: 24px 96px;
+    font: 700 var(--lf-font-size-32)/38px var(--lf-font-family-jp);
+  }
+  .s03-confirm .lf-modal__actions .app-button:first-child { width: 354px; }
+  .s03-confirm .lf-modal__actions .app-button:last-child { width: 322px; }
+}
+@media (width < 960px) {
+  .s03-confirm .lf-modal__actions { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .s03-confirm .lf-modal__actions .app-button { padding-inline: 16px; }
+}
+@media (max-width: 600px) {
+  .s03-confirm.lf-modal { padding: 24px; }
+  .s03-confirm .lf-modal__actions { gap: 12px; margin-top: 8px; }
+  .s03-confirm .lf-modal__actions .app-button {
+    min-height: 56px; padding-inline: 8px; font-size: var(--lf-font-size-20); line-height: 26px;
+  }
+}
+@media (max-width: 600px) {
+  .s03-confirm.lf-modal--stacked-actions .lf-modal__actions {
+    /* Match the search confirmation buttons' 32px viewport inset. */
+    width: calc(100% + 16px);
+    margin-inline: -8px;
+  }
+}
+.s03-confirm--clear .lf-modal__actions .app-button:last-child { padding-inline: 4px; }
+
+@media (max-width: 600px) {
+  .s03-heading p { font-size: var(--lf-font-size-14); }
+  .s03-classification, .s03-place, .s03-form .lf-single-cascade { grid-template-columns: minmax(0, 1fr); }
+  .s03-classification .lf-single-cascade { grid-column: auto; }
+  .s03-date { width: 100%; }
+}
+
+.s04-back { border: 0; padding: 0; background: transparent; cursor: pointer; }
+.s04-confirm-discard .lf-modal__actions .app-button:first-child { padding-inline: 4px; }
+
+@media (min-width: 960px) {
+  .s04-actions.lf-registration-actions > .app-button { padding-inline: 24px; }
+}

@@ -1,0 +1,5495 @@
+openapi: "3.0.3"
+info:
+  title: "学内忘れ物管理システム API仕様書"
+  version: "1.0.2-20261105"
+  description: "2026-10-25完全版Excelを基準とし、2026-11-04に管理者認証確認API-30を追加した29操作。API-06は統合廃止・欠番。API-08の3モードは2026-10-25ユーザー承認済み。2026-11-05にD-07の画像形式・10MB・1〜3枚・HEIC/HEIFのJPEG変換を確定。未決定事項と実装状況はAPI仕様確認結果.mdを参照。元のPDFは変更せずD-07設計追補で補完する。"
+servers:
+  -
+    url: "/"
+    description: "同一オリジンの相対URL。実環境のホスト名は配備時に設定。パスに/apiを含む。"
+tags:
+  -
+    name: "StudentSearchItem"
+    description: "学生向け拾得物検索・詳細"
+  -
+    name: "Bookmark"
+    description: "ブックマーク"
+  -
+    name: "SearchingItem"
+    description: "遺失物・終了理由・類似候補"
+  -
+    name: "Me"
+    description: "ログイン中の学生・管理者情報"
+  -
+    name: "AdminSearchItem"
+    description: "管理者向け拾得物検索・詳細"
+  -
+    name: "ManageLostItem"
+    description: "拾得物登録・編集・返却・処分"
+  -
+    name: "Options"
+    description: "分類・場所の共通選択肢"
+  -
+    name: "GetImage"
+    description: "画像URL再発行"
+  -
+    name: "Auth"
+    description: "認証・ログアウト・CSRF"
+paths:
+  "/api/auth/students/login":
+    post:
+      tags:
+        - "Auth"
+      summary: "API-01 学生ログイン"
+      operationId: "studentLogin"
+      description: |-
+        Spring SecurityセッションCookie確立。POSTはCSRF必須。ログイン後はCSRF再取得。
+        
+        仕様化の補足：事前API-29のtoken/headerNameを送信。成功時にセッション固定化対策としてセッションIDを更新し、API-29を再取得する。認証失敗は学生IDの存在とパスワード不一致を区別しない。
+      x-api-id: "API-01"
+      x-excel-range: "API一覧!A6:M6"
+      x-screen-ids: "AUTH-01"
+      x-function-ids: "F-01"
+      x-roles: "未認証"
+      x-controller: "AuthController.studentLogin"
+      x-db-tables:
+        - "students"
+      x-csrf-required: true
+      responses:
+        "200":
+          description: "成功。"
+          headers:
+            Cache-Control:
+              schema:
+                type: "string"
+                enum:
+                  - "no-store"
+              description: "個人情報・短命URL・トークンをキャッシュしない。"
+            Set-Cookie:
+              schema:
+                type: "string"
+              description: "セッションCookieを確立/更新。HttpOnly、HTTPS本番Secure。SameSite/Domain/Pathは配備時に確定。"
+          content:
+            "application/json":
+              schema:
+                $ref: "#/components/schemas/StudentLoginResponse"
+              example:
+                studentId: "26fi001"
+                name: "学生 太郎"
+                role: "STUDENT"
+        "400":
+          description: "形式・入力検証エラー。必須欠落、不正型/値/関連マスタの所属矛盾。"
+          headers:
+            Cache-Control:
+              schema:
+                type: "string"
+                enum:
+                  - "no-store"
+              description: "個人情報・短命URL・トークンをキャッシュしない。"
+          content:
+            "application/json":
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+        "401":
+          description: "未認証、セッション失効、またはログイン資格情報不一致。"
+          headers:
+            Cache-Control:
+              schema:
+                type: "string"
+                enum:
+                  - "no-store"
+              description: "個人情報・短命URL・トークンをキャッシュしない。"
+          content:
+            "application/json":
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+        "403":
+          description: "認証済みだがロール権限不足、またはCSRFトークン欠落/不正。CSRF検証は認証判定より先に403となる場合がある。"
+          headers:
+            Cache-Control:
+              schema:
+                type: "string"
+                enum:
+                  - "no-store"
+              description: "個人情報・短命URL・トークンをキャッシュしない。"
+          content:
+            "application/json":
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+        "500":
+          description: "DB/画像保存・署名URL生成などの想定外障害。内部例外は開示しない。"
+          headers:
+            Cache-Control:
+              schema:
+                type: "string"
+                enum:
+                  - "no-store"
+              description: "個人情報・短命URL・トークンをキャッシュしない。"
+          content:
+            "application/json":
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+      security:
+        -
+          sessionCookie: []
+          csrfToken: []
+      requestBody:
+        required: true
+        content:
+          "application/json":
+            schema:
+              $ref: "#/components/schemas/StudentLoginRequest"
+            example:
+              studentId: "26fi001"
+              password: "example-password"
+  "/api/auth/admin/login":
+    post:
+      tags:
+        - "Auth"
+      summary: "API-02 管理者PINログイン"
+      operationId: "adminLogin"
+      description: |-
+        共有管理者1アカウント、PIN6桁をハッシュ照合。試行回数ロックなし。Reactが実操作から10分経過すると画面をロックし、API-03でセッションを終了する。サーバーも最後のHTTPアクセスから10分でセッションを失効させる。
+        
+        仕様化の補足：PIN試行回数ロックは追加しない。自動ポーリングによるセッション延命は行わない。API応答や画面復帰だけでは、Reactの操作タイマーを更新しない。
+      x-api-id: "API-02"
+      x-excel-range: "API一覧!A7:M7"
+      x-screen-ids: "AUTH-02"
+      x-function-ids: "F-02"
+      x-roles: "未認証"
+      x-controller: "AuthController.adminLogin"
+      x-db-tables:
+        - "supervisors"
+      x-csrf-required: true
+      responses:
+        "200":
+          description: "成功。"
+          headers:
+            Cache-Control:
+              schema:
+                type: "string"
+                enum:
+                  - "no-store"
+              description: "個人情報・短命URL・トークンをキャッシュしない。"
+            Set-Cookie:
+              schema:
+                type: "string"
+              description: "セッションCookieを確立/更新。HttpOnly、HTTPS本番Secure。SameSite/Domain/Pathは配備時に確定。"
+          content:
+            "application/json":
+              schema:
+                $ref: "#/components/schemas/AdminLoginResponse"
+              example:
+                role: "ADMIN"
+        "400":
+          description: "形式・入力検証エラー。必須欠落、不正型/値/関連マスタの所属矛盾。"
+          headers:
+            Cache-Control:
+              schema:
+                type: "string"
+                enum:
+                  - "no-store"
+              description: "個人情報・短命URL・トークンをキャッシュしない。"
+          content:
+            "application/json":
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+        "401":
+          description: "未認証、セッション失効、またはログイン資格情報不一致。"
+          headers:
+            Cache-Control:
+              schema:
+                type: "string"
+                enum:
+                  - "no-store"
+              description: "個人情報・短命URL・トークンをキャッシュしない。"
+          content:
+            "application/json":
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+        "403":
+          description: "認証済みだがロール権限不足、またはCSRFトークン欠落/不正。CSRF検証は認証判定より先に403となる場合がある。"
+          headers:
+            Cache-Control:
+              schema:
+                type: "string"
+                enum:
+                  - "no-store"
+              description: "個人情報・短命URL・トークンをキャッシュしない。"
+          content:
+            "application/json":
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+        "500":
+          description: "DB/画像保存・署名URL生成などの想定外障害。内部例外は開示しない。"
+          headers:
+            Cache-Control:
+              schema:
+                type: "string"
+                enum:
+                  - "no-store"
+              description: "個人情報・短命URL・トークンをキャッシュしない。"
+          content:
+            "application/json":
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+      security:
+        -
+          sessionCookie: []
+          csrfToken: []
+      requestBody:
+        required: true
+        content:
+          "application/json":
+            schema:
+              $ref: "#/components/schemas/AdminLoginRequest"
+  "/api/auth/logout":
+    post:
+      tags:
+        - "Auth"
+      summary: "API-03 ログアウト（学生・管理者共通）"
+      operationId: "logout"
+      description: |-
+        サーバーセッション破棄＋Cookie無効化。CSRF検証要。ログイン状態はフロントでも破棄。
+        
+        仕様化の補足：成功後に画面の認証状態を破棄しAPI-29を再取得。Cookieの失効属性は発行時のPath/Domain等と一致させる。
+      x-api-id: "API-03"
+      x-excel-range: "API一覧!A8:M8"
+      x-screen-ids: "AUTH-01, AUTH-02, S-01～S-07, A-01～A-06"
+      x-function-ids: "F-01,F-02"
+      x-roles: "ログイン中"
+      x-controller: "AuthController.logout"
+      x-db-tables: []
+      x-csrf-required: true
+      responses:
+        "204":
+          description: "成功。応答Bodyなし。"
+          headers:
+            Cache-Control:
+              schema:
+                type: "string"
+                enum:
+                  - "no-store"
+              description: "個人情報・短命URL・トークンをキャッシュしない。"
+            Set-Cookie:
+              schema:
+                type: "string"
+              description: "既存セッションCookieの失効。"
+        "401":
+          description: "未認証、セッション失効、またはログイン資格情報不一致。"
+          headers:
+            Cache-Control:
+              schema:
+                type: "string"
+                enum:
+                  - "no-store"
+              description: "個人情報・短命URL・トークンをキャッシュしない。"
+          content:
+            "application/json":
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+        "403":
+          description: "認証済みだがロール権限不足、またはCSRFトークン欠落/不正。CSRF検証は認証判定より先に403となる場合がある。"
+          headers:
+            Cache-Control:
+              schema:
+                type: "string"
+                enum:
+                  - "no-store"
+              description: "個人情報・短命URL・トークンをキャッシュしない。"
+          content:
+            "application/json":
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+        "500":
+          description: "DB/画像保存・署名URL生成などの想定外障害。内部例外は開示しない。"
+          headers:
+            Cache-Control:
+              schema:
+                type: "string"
+                enum:
+                  - "no-store"
+              description: "個人情報・短命URL・トークンをキャッシュしない。"
+          content:
+            "application/json":
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+      security:
+        -
+          sessionCookie: []
+          csrfToken: []
+  "/api/students/me":
+    get:
+      tags:
+        - "Me"
+      summary: "API-04 ログイン中学生情報"
+      operationId: "getStudentMe"
+      description: |-
+        ログイン学生をセッションから特定。学生証QRに必要な2項目のみ。
+        
+        仕様化の補足：セッション本人認可と入力検証を行う。
+      x-api-id: "API-04"
+      x-excel-range: "API一覧!A9:M9"
+      x-screen-ids: "S-01M2, S-07、S-06（共通QRポップアップ）"
+      x-function-ids: "F-22"
+      x-roles: "学生"
+      x-controller: "MeController.getMe"
+      x-db-tables:
+        - "students"
+      x-csrf-required: false
+      responses:
+        "200":
+          description: "成功。"
+          headers:
+            Cache-Control:
+              schema:
+                type: "string"
+                enum:
+                  - "no-store"
+              description: "個人情報・短命URL・トークンをキャッシュしない。"
+          content:
+            "application/json":
+              schema:
+                $ref: "#/components/schemas/StudentInfo"
+              example:
+                studentId: "26fi001"
+                name: "学生 太郎"
+        "401":
+          description: "未認証、セッション失効、またはログイン資格情報不一致。"
+          headers:
+            Cache-Control:
+              schema:
+                type: "string"
+                enum:
+                  - "no-store"
+              description: "個人情報・短命URL・トークンをキャッシュしない。"
+          content:
+            "application/json":
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+        "403":
+          description: "認証済みだが必要なロール権限を持たない。GETはCSRFトークンを要求しない。"
+          headers:
+            Cache-Control:
+              schema:
+                type: "string"
+                enum:
+                  - "no-store"
+              description: "個人情報・短命URL・トークンをキャッシュしない。"
+          content:
+            "application/json":
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+        "500":
+          description: "DB/画像保存・署名URL生成などの想定外障害。内部例外は開示しない。"
+          headers:
+            Cache-Control:
+              schema:
+                type: "string"
+                enum:
+                  - "no-store"
+              description: "個人情報・短命URL・トークンをキャッシュしない。"
+          content:
+            "application/json":
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+      security:
+        -
+          sessionCookie: []
+  "/api/items/options":
+    get:
+      tags:
+        - "Options"
+      summary: "API-05 分類・場所の共通選択肢（学生・管理者）"
+      operationId: "getItemOptions"
+      description: |-
+        ロール別APIは廃止して本APIに統合。検索・登録・編集に共通使用。号館→階、カテゴリ→サブカテゴリの連動はReact側。Cache-Control:no-store。管理者の実操作が継続する場合の再取得は可、無操作中の自動通信は禁止。認証失効401、権限/CSRF等403を区別。
+        
+        仕様化の補足：学生/管理者に共通のマスタを返す。拾得時間候補はReactで0〜23から作る。API-06は公開しない。A-05にも既存API-05を再利用してbuildingId/floorIdの表示名を解決する。URLと欠番のチーム最終確認は残る。
+      x-api-id: "API-05"
+      x-excel-range: "API一覧!A10:M10"
+      x-screen-ids: "S-01,S-03,S-04,S-06,A-01,A-02,A-03,A-06、A-05（場所名解決）"
+      x-function-ids: "F-02,F-03,F-04,F-09,F-12,F-13,F-18"
+      x-roles: "学生／管理者（いずれかの有効セッション）"
+      x-controller: "OptionsController.getOptions"
+      x-db-tables:
+        - "categories"
+        - "subcategories"
+        - "colors"
+        - "buildings"
+        - "floors"
+      x-csrf-required: false
+      responses:
+        "200":
+          description: "成功。"
+          headers:
+            Cache-Control:
+              schema:
+                type: "string"
+                enum:
+                  - "no-store"
+              description: "個人情報・短命URL・トークンをキャッシュしない。"
+          content:
+            "application/json":
+              schema:
+                $ref: "#/components/schemas/OptionsResponse"
+              example:
+                categories:
+                  -
+                    id: 1
+                    name: "電子機器"
+                subcategories:
+                  -
+                    id: 2
+                    categoryId: 1
+                    name: "USBメモリ"
+                colors:
+                  -
+                    id: 1
+                    name: "黒"
+                buildings:
+                  -
+                    id: 1
+                    name: "1号館"
+                floors:
+                  -
+                    id: 2
+                    buildingId: 1
+                    name: "2階"
+        "401":
+          description: "未認証、セッション失効、またはログイン資格情報不一致。"
+          headers:
+            Cache-Control:
+              schema:
+                type: "string"
+                enum:
+                  - "no-store"
+              description: "個人情報・短命URL・トークンをキャッシュしない。"
+          content:
+            "application/json":
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+        "403":
+          description: "認証済みだが必要なロール権限を持たない。GETはCSRFトークンを要求しない。"
+          headers:
+            Cache-Control:
+              schema:
+                type: "string"
+                enum:
+                  - "no-store"
+              description: "個人情報・短命URL・トークンをキャッシュしない。"
+          content:
+            "application/json":
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+        "500":
+          description: "DB/画像保存・署名URL生成などの想定外障害。内部例外は開示しない。"
+          headers:
+            Cache-Control:
+              schema:
+                type: "string"
+                enum:
+                  - "no-store"
+              description: "個人情報・短命URL・トークンをキャッシュしない。"
+          content:
+            "application/json":
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+      security:
+        -
+          sessionCookie: []
+  "/api/closure-reasons":
+    get:
+      tags:
+        - "SearchingItem"
+      summary: "API-07 捜索終了理由の選択肢"
+      operationId: "getClosureReasons"
+      description: |-
+        closure_reasonsテーブルから取得 DBカラムclosure_reasons.reasonを公開DTOのnameへ変換する（APIのid/nameは維持）。
+        
+        仕様化の補足：セッション本人認可と入力検証を行う。
+      x-api-id: "API-07"
+      x-excel-range: "API一覧!A12:M12"
+      x-screen-ids: "S-02"
+      x-function-ids: "F-14"
+      x-roles: "学生"
+      x-controller: "SearchingItemController.getFinishReasonOption"
+      x-db-tables:
+        - "closure_reasons"
+      x-csrf-required: false
+      responses:
+        "200":
+          description: "成功。"
+          headers:
+            Cache-Control:
+              schema:
+                type: "string"
+                enum:
+                  - "no-store"
+              description: "個人情報・短命URL・トークンをキャッシュしない。"
+          content:
+            "application/json":
+              schema:
+                $ref: "#/components/schemas/ClosureReasonsResponse"
+              example:
+                closureReasons:
+                  -
+                    id: 1
+                    name: "学生厚生で自分のものであると確認できた"
+                  -
+                    id: 2
+                    name: "別の場所・自力で見つかった"
+                  -
+                    id: 3
+                    name: "探すのを諦めた・買い直した"
+                  -
+                    id: 4
+                    name: "間違えて登録した"
+                  -
+                    id: 5
+                    name: "その他"
+        "401":
+          description: "未認証、セッション失効、またはログイン資格情報不一致。"
+          headers:
+            Cache-Control:
+              schema:
+                type: "string"
+                enum:
+                  - "no-store"
+              description: "個人情報・短命URL・トークンをキャッシュしない。"
+          content:
+            "application/json":
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+        "403":
+          description: "認証済みだが必要なロール権限を持たない。GETはCSRFトークンを要求しない。"
+          headers:
+            Cache-Control:
+              schema:
+                type: "string"
+                enum:
+                  - "no-store"
+              description: "個人情報・短命URL・トークンをキャッシュしない。"
+          content:
+            "application/json":
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+        "500":
+          description: "DB/画像保存・署名URL生成などの想定外障害。内部例外は開示しない。"
+          headers:
+            Cache-Control:
+              schema:
+                type: "string"
+                enum:
+                  - "no-store"
+              description: "個人情報・短命URL・トークンをキャッシュしない。"
+          content:
+            "application/json":
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+      security:
+        -
+          sessionCookie: []
+  "/api/found-items":
+    get:
+      tags:
+        - "StudentSearchItem"
+      summary: "API-08 公開拾得物一覧・検索"
+      operationId: "searchStudentItems"
+      description: |-
+        学生はis_public=true AND item_status='保管中'のみ。受付年度DESC→年度内No.DESC（academic_year DESC,item_no DESC,id DESC）。No検索は他条件に優先し、指定No.と一致する全受付年度の拾得物を返す（年度を指定しなくても検索可能）。サブカテゴリと色は各OR・項目間AND。初期一覧：検索条件を指定しない場合は公開・保管中の拾得物を返す。分類検索：分類条件を指定する場合はcategoryId必須、サブカテゴリ・色は任意。itemNo未指定で分類条件があるのにcategoryIdがなければ400。No.検索：itemNo指定時は他の分類条件より優先し、全受付年度から一致する公開・保管中の拾得物を返す。画面でカテゴリ「すべて」を選択した場合はcategoryIdを送信しない。 学生のisBookmarkedは本人のブックマーク有無、管理者プレビューはnull（個人状態を取得しない）。一覧は代表画像1枚の署名URL（thumbnailUrl）を初回から返す。画像の読み込みに失敗した際のみAPI-10で再発行。 学生向け一覧・No.検索結果のカードには受付年度を表示しない。カード選択時にAPI-09の詳細を一覧上のポップアップで開き、受付年度を表示する。
+        
+        仕様化の補足：API-08は初期一覧・分類検索・No.検索の3モードを正式仕様とする。pageだけの指定は初期一覧。itemNo指定時はcategoryIdがなくてもNo.検索を行う。公開条件、ロール、URL、Response項目、20件固定、ページング、受付年度DESC→年度内No.DESC→内部ID DESCは変更しない。学生カードではacademicYearを表示しない。
+      x-api-id: "API-08"
+      x-excel-range: "API一覧!A13:M13"
+      x-screen-ids: "S-01, A-06"
+      x-function-ids: "F-06,F-09（A-06は学生画面プレビュー。F-17/F-18はAPI-22）"
+      x-roles: "学生/管理者プレビュー"
+      x-controller: "StudentSearchItemController.searchLostItems"
+      x-db-tables:
+        - "lost_items"
+        - "image_paths"
+        - "lost_item_colors"
+        - "bookmarks"
+        - "categories"
+        - "subcategories"
+        - "colors"
+      x-csrf-required: false
+      parameters:
+        -
+          name: "itemNo"
+          in: "query"
+          required: false
+          description: "No.を優先し全受付年度を横断。0/負数/整数でない値は400。"
+          schema:
+            $ref: "#/components/schemas/ItemNo"
+        -
+          name: "categoryId"
+          in: "query"
+          required: false
+          description: "カテゴリID。分類検索（itemNo未指定で分類条件を指定）では必須。分類条件があるのにcategoryIdがなければ400。条件なしの初期一覧およびitemNo優先検索では不要。画面のカテゴリ「すべて」はcategoryIdを送信しない。"
+          schema:
+            type: "integer"
+            format: "int32"
+            minimum: 1
+        -
+          name: "subcategoryIds"
+          in: "query"
+          required: false
+          description: "同名Queryを繰り返す。各OR。例 subcategoryIds=2&subcategoryIds=3。"
+          schema:
+            type: "array"
+            items:
+              type: "integer"
+              format: "int32"
+              minimum: 1
+            minItems: 0
+          style: "form"
+          explode: true
+        -
+          name: "colorIds"
+          in: "query"
+          required: false
+          description: "同名Queryを繰り返す。各OR。他の項目とはAND。"
+          schema:
+            type: "array"
+            items:
+              type: "integer"
+              format: "int32"
+              minimum: 1
+            minItems: 0
+          style: "form"
+          explode: true
+        -
+          name: "page"
+          in: "query"
+          required: false
+          description: "0始まり。省略は0。"
+          schema:
+            type: "integer"
+            format: "int32"
+            minimum: 0
+            default: 0
+      responses:
+        "200":
+          description: "成功。"
+          headers:
+            Cache-Control:
+              schema:
+                type: "string"
+                enum:
+                  - "no-store"
+              description: "個人情報・短命URL・トークンをキャッシュしない。"
+          content:
+            "application/json":
+              schema:
+                $ref: "#/components/schemas/PublicItemsPage"
+              example:
+                items:
+                  -
+                    itemId: 1501
+                    itemNo: 1
+                    academicYear: 2027
+                    category: "電子機器"
+                    subcategory: "USBメモリ"
+                    colors:
+                      - "黒"
+                    thumbnailImageId: 101
+                    thumbnailUrl: "https://images.example.invalid/lost-found/photo-101?X-Amz-Expires=180&X-Amz-Signature=EXAMPLE"
+                    isBookmarked: false
+                page: 0
+                size: 20
+                totalElements: 1
+                totalPages: 1
+        "400":
+          description: "形式・入力検証エラー。必須欠落、不正型/値/関連マスタの所属矛盾。"
+          headers:
+            Cache-Control:
+              schema:
+                type: "string"
+                enum:
+                  - "no-store"
+              description: "個人情報・短命URL・トークンをキャッシュしない。"
+          content:
+            "application/json":
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+        "401":
+          description: "未認証、セッション失効、またはログイン資格情報不一致。"
+          headers:
+            Cache-Control:
+              schema:
+                type: "string"
+                enum:
+                  - "no-store"
+              description: "個人情報・短命URL・トークンをキャッシュしない。"
+          content:
+            "application/json":
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+        "403":
+          description: "認証済みだが必要なロール権限を持たない。GETはCSRFトークンを要求しない。"
+          headers:
+            Cache-Control:
+              schema:
+                type: "string"
+                enum:
+                  - "no-store"
+              description: "個人情報・短命URL・トークンをキャッシュしない。"
+          content:
+            "application/json":
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+        "500":
+          description: "DB/画像保存・署名URL生成などの想定外障害。内部例外は開示しない。"
+          headers:
+            Cache-Control:
+              schema:
+                type: "string"
+                enum:
+                  - "no-store"
+              description: "個人情報・短命URL・トークンをキャッシュしない。"
+          content:
+            "application/json":
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+      security:
+        -
+          sessionCookie: []
+  "/api/found-items/{itemId}":
+    get:
+      tags:
+        - "StudentSearchItem"
+      summary: "API-09 公開拾得物詳細"
+      operationId: "getPublicItem"
+      description: |-
+        公開かつ保管中のみ取得可。それ以外は404（存在秘匿）。管理者プレビューも公開情報のみを表示し、isBookmarked:null（学生の個人状態を推測・代用しない）。学生本人はisBookmarked:boolean。拾得日時・場所・受付日・返却情報を返さない。 詳細取得時に公開画像の初回署名URLをimages[]で返す。再発行はAPI-10。 受付年度academicYearのみ学生へ表示可能とし、受付日createdDayそのものは返さない。itemIdは内部一意ID、itemNoは年度内の表示番号。 DBのcreated_dayはDATE DEFAULT CURRENT_DATEで生成される。学生への公開はacademicYearのみとし、createdDayは返さない。 学生のカード選択では画面遷移せず、一覧画面上の詳細ポップアップに表示する。通常の公開・保管中カードから呼ぶ。本人関連の非公開・非保管中カードでは本APIを呼ばず、API-11/20で既に取得したitemNo・academicYear・displayStateを使って制限付き詳細ポップアップを表示する。
+        
+        仕様化の補足：本人関連の制限付き詳細ポップアップはAPI-11/20の取得値でReactが表示し本APIを呼ばない。公開カード選択時に本APIが404なら、直前の写真・分類を消去し、元のAPI-11/20を再取得して最新displayStateを反映。関連なし/年度削除ならカードも除く。S-01はAPI-08を再取得。404自体から非公開・削除の理由を推測しない。
+      x-api-id: "API-09"
+      x-excel-range: "API一覧!A14:M14"
+      x-screen-ids: "S-01詳細、S-06共通詳細、A-06管理者プレビュー、S-02（公開類似候補の詳細ポップアップ）"
+      x-function-ids: "F-10"
+      x-roles: "学生/管理者プレビュー"
+      x-controller: "StudentSearchItemController.getLostItemDetail"
+      x-db-tables:
+        - "lost_items"
+        - "image_paths"
+        - "lost_item_colors"
+        - "bookmarks"
+        - "categories"
+        - "subcategories"
+        - "colors"
+      x-csrf-required: false
+      parameters:
+        -
+          name: "itemId"
+          in: "path"
+          required: true
+          description: "内部一意ID。表示No.を指定しない。"
+          schema:
+            $ref: "#/components/schemas/ItemId"
+      responses:
+        "200":
+          description: "成功。"
+          headers:
+            Cache-Control:
+              schema:
+                type: "string"
+                enum:
+                  - "no-store"
+              description: "個人情報・短命URL・トークンをキャッシュしない。"
+          content:
+            "application/json":
+              schema:
+                $ref: "#/components/schemas/PublicItemDetail"
+              example:
+                itemId: 1501
+                itemNo: 1
+                academicYear: 2027
+                category: "電子機器"
+                subcategory: "USBメモリ"
+                colors:
+                  - "黒"
+                imageIds:
+                  - 101
+                images:
+                  -
+                    imageId: 101
+                    url: "https://images.example.invalid/lost-found/photo-101?X-Amz-Expires=180&X-Amz-Signature=EXAMPLE"
+                isBookmarked: false
+        "400":
+          description: "形式・入力検証エラー。必須欠落、不正型/値/関連マスタの所属矛盾。"
+          headers:
+            Cache-Control:
+              schema:
+                type: "string"
+                enum:
+                  - "no-store"
+              description: "個人情報・短命URL・トークンをキャッシュしない。"
+          content:
+            "application/json":
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+        "401":
+          description: "未認証、セッション失効、またはログイン資格情報不一致。"
+          headers:
+            Cache-Control:
+              schema:
+                type: "string"
+                enum:
+                  - "no-store"
+              description: "個人情報・短命URL・トークンをキャッシュしない。"
+          content:
+            "application/json":
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+        "403":
+          description: "認証済みだが必要なロール権限を持たない。GETはCSRFトークンを要求しない。"
+          headers:
+            Cache-Control:
+              schema:
+                type: "string"
+                enum:
+                  - "no-store"
+              description: "個人情報・短命URL・トークンをキャッシュしない。"
+          content:
+            "application/json":
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+        "404":
+          description: "対象不存在、本人の対象でない場合の存在秘匿、または学生に公開不可。"
+          headers:
+            Cache-Control:
+              schema:
+                type: "string"
+                enum:
+                  - "no-store"
+              description: "個人情報・短命URL・トークンをキャッシュしない。"
+          content:
+            "application/json":
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+        "500":
+          description: "DB/画像保存・署名URL生成などの想定外障害。内部例外は開示しない。"
+          headers:
+            Cache-Control:
+              schema:
+                type: "string"
+                enum:
+                  - "no-store"
+              description: "個人情報・短命URL・トークンをキャッシュしない。"
+          content:
+            "application/json":
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+      security:
+        -
+          sessionCookie: []
+  "/api/images/{imageId}":
+    get:
+      tags:
+        - "GetImage"
+      summary: "API-10 画像の署名付きURL再発行（画像読み込み失敗時）"
+      operationId: "reissueImageUrl"
+      description: |-
+        初回の署名URLは拾得物一覧・詳細／本人関連カード取得APIが直接返す。API-10は再発行専用。private Object Storageを使用しDBのpathを返さない。発行前に学生はPUBLIC_HELD対象のみ、管理者は管理権限を検証。有効180秒（期限日時はレスポンスで返さない）。以前発行したURLは期限内に利用され得る。新URLでの画像再読み込みは原則1回とし、再度失敗したら代替画像を表示する。
+        
+        仕様化の補足：学生は親の公開・保管中を再検証。対象画像が存在しないか学生に閲覧不可なら404で存在を秘匿。管理者は全状態で可。新URLによる自動再読込は画像ごとに1回、再失敗時は代替画像。既発行URLの即時無効化は保証しない。
+      x-api-id: "API-10"
+      x-excel-range: "API一覧!A15:M15"
+      x-screen-ids: "S-01,S-02類似候補,S-06,A-02,A-03,A-06"
+      x-function-ids: "F-04,F-06,F-10"
+      x-roles: "学生/管理者"
+      x-controller: "GetImageController.getImage"
+      x-db-tables:
+        - "image_paths"
+        - "lost_items"
+      x-csrf-required: false
+      parameters:
+        -
+          name: "imageId"
+          in: "path"
+          required: true
+          description: "内部一意ID。表示No.を指定しない。"
+          schema:
+            $ref: "#/components/schemas/ImageId"
+      responses:
+        "200":
+          description: "成功。"
+          headers:
+            Cache-Control:
+              schema:
+                type: "string"
+                enum:
+                  - "no-store"
+              description: "個人情報・短命URL・トークンをキャッシュしない。"
+          content:
+            "application/json":
+              schema:
+                $ref: "#/components/schemas/SignedImage"
+              example:
+                imageId: 101
+                url: "https://images.example.invalid/lost-found/photo-101?X-Amz-Expires=180&X-Amz-Signature=EXAMPLE"
+        "400":
+          description: "形式・入力検証エラー。必須欠落、不正型/値/関連マスタの所属矛盾。"
+          headers:
+            Cache-Control:
+              schema:
+                type: "string"
+                enum:
+                  - "no-store"
+              description: "個人情報・短命URL・トークンをキャッシュしない。"
+          content:
+            "application/json":
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+        "401":
+          description: "未認証、セッション失効、またはログイン資格情報不一致。"
+          headers:
+            Cache-Control:
+              schema:
+                type: "string"
+                enum:
+                  - "no-store"
+              description: "個人情報・短命URL・トークンをキャッシュしない。"
+          content:
+            "application/json":
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+        "403":
+          description: "認証済みだが必要なロール権限を持たない。GETはCSRFトークンを要求しない。"
+          headers:
+            Cache-Control:
+              schema:
+                type: "string"
+                enum:
+                  - "no-store"
+              description: "個人情報・短命URL・トークンをキャッシュしない。"
+          content:
+            "application/json":
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+        "404":
+          description: "対象不存在、本人の対象でない場合の存在秘匿、または学生に公開不可。"
+          headers:
+            Cache-Control:
+              schema:
+                type: "string"
+                enum:
+                  - "no-store"
+              description: "個人情報・短命URL・トークンをキャッシュしない。"
+          content:
+            "application/json":
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+        "500":
+          description: "DB/画像保存・署名URL生成などの想定外障害。内部例外は開示しない。"
+          headers:
+            Cache-Control:
+              schema:
+                type: "string"
+                enum:
+                  - "no-store"
+              description: "個人情報・短命URL・トークンをキャッシュしない。"
+          content:
+            "application/json":
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+      security:
+        -
+          sessionCookie: []
+  "/api/bookmarks":
+    get:
+      tags:
+        - "Bookmark"
+      summary: "API-11 自分のブックマーク一覧・絞り込み"
+      operationId: "getBookmarks"
+      description: |-
+        本人のbookmarks関連を状態変更では削除しない。分類条件なしは全状態カードを返す（保管中＋公開以外はカードに忘れ物No.のみを表示し、選択時の制限付き詳細ポップアップに忘れ物No.・受付年度・状態別の閲覧不可案内を表示）。分類条件が1つでもある場合はPUBLIC_HELDだけを検索・件数計算・ページ抽出の対象とし、非公開・非保管中の実分類情報で絞り込まない。公開カードは分類を開示。PRIVATE_HELDは「この拾得物は現在確認できません」、NOT_HELDは「この拾得物は、処分予定・返却済み・処分済みのいずれかの状態にあるため、現在確認できません。」をReactの制限付き詳細ポップアップで表示（一覧カードでは案内を表示しない）。itemId（内部一意ID）とitemNo（年度別表示番号）は別値。academicYearは全表示状態で返す。閲覧制限時は分類/画像IDをnull、available=false。NOT_HELDの判定を非公開より優先。ORDER BY bookmarks.created_at DESC,lost_item_id DESC。 PUBLIC_HELDの代表画像は初回からURLを返す。PRIVATE_HELD/NOT_HELDのthumbnailImageId・thumbnailUrlはともにnull。画像読み込み失敗時の再発行はAPI-10。 PUBLIC_HELDのカード選択時はAPI-09を呼び、詳細ポップアップに受付年度と公開情報を表示する。全状態でacademicYearはJSONに含めるが、一覧カードには表示しない。
+        
+        仕様化の補足：全状態の本人関連だけ。分類指定が1つでもあればPUBLIC_HELDだけをWHERE/COUNT/pageに使用。分類なしでは全状態。閲覧制限カードはNo.のみ、制限付きポップアップはNo./年度/状態別案内のみ。isPublicやitemStatusの生値を返さない。
+        画面の「全カテゴリ」は個別カテゴリの検索条件ではない。学生が別のカテゴリを選択した後に「全カテゴリ」に戻した場合、カテゴリ・サブカテゴリ・色の選択をすべて解除し、categoryId/subcategoryIds/colorIdsを送信しない。API-11はこれを分類条件なしとして扱い、本人の全状態ブックマークをCOUNT・ページ抽出の対象とする。いずれかの分類条件が残る場合は従来どおりPUBLIC_HELDのみを対象とする。表示切替時は画面側でpage=0に戻す。
+      x-api-id: "API-11"
+      x-excel-range: "API一覧!A16:M16"
+      x-screen-ids: "S-06"
+      x-function-ids: "F-11"
+      x-roles: "学生"
+      x-controller: "BookmarkController.getBookmark"
+      x-db-tables:
+        - "bookmarks"
+        - "lost_items"
+        - "image_paths"
+        - "lost_item_colors"
+        - "categories"
+        - "subcategories"
+        - "colors"
+      x-csrf-required: false
+      parameters:
+        -
+          name: "categoryId"
+          in: "query"
+          required: false
+          description: "任意のカテゴリ絞り込み条件。分類条件を1つでも指定した場合は公開・保管中（PUBLIC_HELD）の本人ブックマークだけを検索・件数計算・ページングの対象とする。カテゴリ自体は必須にしない。画面の「全カテゴリ」はcategoryId=0などの値で送らず、サブカテゴリ・色も解除して全分類条件を未指定とする。"
+          schema:
+            type: "integer"
+            format: "int32"
+            minimum: 1
+        -
+          name: "subcategoryIds"
+          in: "query"
+          required: false
+          description: "同名Queryを繰り返す。各OR。例 subcategoryIds=2&subcategoryIds=3。"
+          schema:
+            type: "array"
+            items:
+              type: "integer"
+              format: "int32"
+              minimum: 1
+            minItems: 0
+          style: "form"
+          explode: true
+        -
+          name: "colorIds"
+          in: "query"
+          required: false
+          description: "同名Queryを繰り返す。各OR。他の項目とはAND。"
+          schema:
+            type: "array"
+            items:
+              type: "integer"
+              format: "int32"
+              minimum: 1
+            minItems: 0
+          style: "form"
+          explode: true
+        -
+          name: "page"
+          in: "query"
+          required: false
+          description: "0始まり。省略は0。"
+          schema:
+            type: "integer"
+            format: "int32"
+            minimum: 0
+            default: 0
+      responses:
+        "200":
+          description: "成功。"
+          headers:
+            Cache-Control:
+              schema:
+                type: "string"
+                enum:
+                  - "no-store"
+              description: "個人情報・短命URL・トークンをキャッシュしない。"
+          content:
+            "application/json":
+              schema:
+                $ref: "#/components/schemas/BookmarksPage"
+              example:
+                items:
+                  -
+                    itemId: 1501
+                    itemNo: 1
+                    academicYear: 2027
+                    category: "電子機器"
+                    subcategory: "USBメモリ"
+                    colors:
+                      - "黒"
+                    displayState: "PUBLIC_HELD"
+                    available: true
+                    thumbnailImageId: 101
+                    thumbnailUrl: "https://images.example.invalid/lost-found/photo-101?X-Amz-Expires=180&X-Amz-Signature=EXAMPLE"
+                  -
+                    itemId: 1502
+                    itemNo: 2
+                    academicYear: 2027
+                    category: null
+                    subcategory: null
+                    colors: null
+                    displayState: "PRIVATE_HELD"
+                    available: false
+                    thumbnailImageId: null
+                    thumbnailUrl: null
+                  -
+                    itemId: 1503
+                    itemNo: 3
+                    academicYear: 2027
+                    category: null
+                    subcategory: null
+                    colors: null
+                    displayState: "NOT_HELD"
+                    available: false
+                    thumbnailImageId: null
+                    thumbnailUrl: null
+                page: 0
+                size: 20
+                totalElements: 3
+                totalPages: 1
+        "400":
+          description: "形式・入力検証エラー。必須欠落、不正型/値/関連マスタの所属矛盾。"
+          headers:
+            Cache-Control:
+              schema:
+                type: "string"
+                enum:
+                  - "no-store"
+              description: "個人情報・短命URL・トークンをキャッシュしない。"
+          content:
+            "application/json":
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+        "401":
+          description: "未認証、セッション失効、またはログイン資格情報不一致。"
+          headers:
+            Cache-Control:
+              schema:
+                type: "string"
+                enum:
+                  - "no-store"
+              description: "個人情報・短命URL・トークンをキャッシュしない。"
+          content:
+            "application/json":
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+        "403":
+          description: "認証済みだが必要なロール権限を持たない。GETはCSRFトークンを要求しない。"
+          headers:
+            Cache-Control:
+              schema:
+                type: "string"
+                enum:
+                  - "no-store"
+              description: "個人情報・短命URL・トークンをキャッシュしない。"
+          content:
+            "application/json":
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+        "500":
+          description: "DB/画像保存・署名URL生成などの想定外障害。内部例外は開示しない。"
+          headers:
+            Cache-Control:
+              schema:
+                type: "string"
+                enum:
+                  - "no-store"
+              description: "個人情報・短命URL・トークンをキャッシュしない。"
+          content:
+            "application/json":
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+      security:
+        -
+          sessionCookie: []
+    post:
+      tags:
+        - "Bookmark"
+      summary: "API-12 ブックマーク登録"
+      operationId: "createBookmark"
+      description: |-
+        対象は公開かつ保管中。学生IDはセッションから特定。複合PKで一意性を保証。
+        
+        仕様化の補足：複合PK(student_id,lost_item_id)で重複409。公開・保管中の条件と登録を同一操作内で再検証。学生IDをBodyから受けない。
+      x-api-id: "API-12"
+      x-excel-range: "API一覧!A17:M17"
+      x-screen-ids: "S-01, S-01M1"
+      x-function-ids: "F-11"
+      x-roles: "学生"
+      x-controller: "BookmarkController.addBookmark"
+      x-db-tables:
+        - "bookmarks"
+        - "lost_items"
+      x-csrf-required: true
+      responses:
+        "201":
+          description: "成功。"
+          headers:
+            Cache-Control:
+              schema:
+                type: "string"
+                enum:
+                  - "no-store"
+              description: "個人情報・短命URL・トークンをキャッシュしない。"
+          content:
+            "application/json":
+              schema:
+                $ref: "#/components/schemas/BookmarkCreatedResponse"
+              example:
+                itemId: 1501
+        "400":
+          description: "形式・入力検証エラー。必須欠落、不正型/値/関連マスタの所属矛盾。"
+          headers:
+            Cache-Control:
+              schema:
+                type: "string"
+                enum:
+                  - "no-store"
+              description: "個人情報・短命URL・トークンをキャッシュしない。"
+          content:
+            "application/json":
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+        "401":
+          description: "未認証、セッション失効、またはログイン資格情報不一致。"
+          headers:
+            Cache-Control:
+              schema:
+                type: "string"
+                enum:
+                  - "no-store"
+              description: "個人情報・短命URL・トークンをキャッシュしない。"
+          content:
+            "application/json":
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+        "403":
+          description: "認証済みだがロール権限不足、またはCSRFトークン欠落/不正。CSRF検証は認証判定より先に403となる場合がある。"
+          headers:
+            Cache-Control:
+              schema:
+                type: "string"
+                enum:
+                  - "no-store"
+              description: "個人情報・短命URL・トークンをキャッシュしない。"
+          content:
+            "application/json":
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+        "404":
+          description: "対象の拾得物が存在しない、または公開・保管中ではない。"
+          headers:
+            Cache-Control:
+              schema:
+                type: "string"
+                enum:
+                  - "no-store"
+              description: "個人情報・短命URL・トークンをキャッシュしない。"
+          content:
+            "application/json":
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+        "409":
+          description: "本人が同じitemIdを登録済み。"
+          headers:
+            Cache-Control:
+              schema:
+                type: "string"
+                enum:
+                  - "no-store"
+              description: "個人情報・短命URL・トークンをキャッシュしない。"
+          content:
+            "application/json":
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+              example:
+                code: "INVALID_STATE"
+                message: "この状態では操作できません"
+                details: {}
+        "500":
+          description: "DB/画像保存・署名URL生成などの想定外障害。内部例外は開示しない。"
+          headers:
+            Cache-Control:
+              schema:
+                type: "string"
+                enum:
+                  - "no-store"
+              description: "個人情報・短命URL・トークンをキャッシュしない。"
+          content:
+            "application/json":
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+      security:
+        -
+          sessionCookie: []
+          csrfToken: []
+      requestBody:
+        required: true
+        content:
+          "application/json":
+            schema:
+              $ref: "#/components/schemas/BookmarkCreateRequest"
+            example:
+              itemId: 1501
+  "/api/bookmarks/{itemId}":
+    delete:
+      tags:
+        - "Bookmark"
+      summary: "API-13 ブックマーク解除"
+      operationId: "deleteBookmark"
+      description: |-
+        本人のbookmarks(student_id,lost_item_id)関連のみ削除し204。拾得物本体は削除しない。非公開／非保管中の閲覧制限カードも本人一覧に残るため、返したitemId（内部一意ID）で解除できる。所有者チェック必須。
+        
+        仕様化の補足：非公開/非保管中を理由に解除を拒否しない。DELETE WHERE student_id=セッション本人 AND lost_item_id=内部itemId。自分の関連がなければ404。
+      x-api-id: "API-13"
+      x-excel-range: "API一覧!A18:M18"
+      x-screen-ids: "S-06, S-01"
+      x-function-ids: "F-11"
+      x-roles: "学生"
+      x-controller: "BookmarkController.removeBookmark"
+      x-db-tables:
+        - "bookmarks"
+      x-csrf-required: true
+      parameters:
+        -
+          name: "itemId"
+          in: "path"
+          required: true
+          description: "内部一意ID。表示No.を指定しない。"
+          schema:
+            $ref: "#/components/schemas/ItemId"
+      responses:
+        "204":
+          description: "成功。応答Bodyなし。"
+          headers:
+            Cache-Control:
+              schema:
+                type: "string"
+                enum:
+                  - "no-store"
+              description: "個人情報・短命URL・トークンをキャッシュしない。"
+        "400":
+          description: "形式・入力検証エラー。必須欠落、不正型/値/関連マスタの所属矛盾。"
+          headers:
+            Cache-Control:
+              schema:
+                type: "string"
+                enum:
+                  - "no-store"
+              description: "個人情報・短命URL・トークンをキャッシュしない。"
+          content:
+            "application/json":
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+        "401":
+          description: "未認証、セッション失効、またはログイン資格情報不一致。"
+          headers:
+            Cache-Control:
+              schema:
+                type: "string"
+                enum:
+                  - "no-store"
+              description: "個人情報・短命URL・トークンをキャッシュしない。"
+          content:
+            "application/json":
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+        "403":
+          description: "認証済みだがロール権限不足、またはCSRFトークン欠落/不正。CSRF検証は認証判定より先に403となる場合がある。"
+          headers:
+            Cache-Control:
+              schema:
+                type: "string"
+                enum:
+                  - "no-store"
+              description: "個人情報・短命URL・トークンをキャッシュしない。"
+          content:
+            "application/json":
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+        "404":
+          description: "本人のブックマーク関連が存在しない。"
+          headers:
+            Cache-Control:
+              schema:
+                type: "string"
+                enum:
+                  - "no-store"
+              description: "個人情報・短命URL・トークンをキャッシュしない。"
+          content:
+            "application/json":
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+        "500":
+          description: "DB/画像保存・署名URL生成などの想定外障害。内部例外は開示しない。"
+          headers:
+            Cache-Control:
+              schema:
+                type: "string"
+                enum:
+                  - "no-store"
+              description: "個人情報・短命URL・トークンをキャッシュしない。"
+          content:
+            "application/json":
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+      security:
+        -
+          sessionCookie: []
+          csrfToken: []
+  "/api/loss-reports":
+    get:
+      tags:
+        - "SearchingItem"
+      summary: "API-14 自分の遺失物一覧"
+      operationId: "getLossReports"
+      description: |-
+        本人の遺失物のみ。buildingName/floorNameは遺失物登録時のbuilding_id/floor_idから名称変換し、未指定ならnull。S-02ではAPI-14だけで号館名・階名を表示できる。similarCountは維持し、各遺失物に紐づく全状態の現存未除外候補をCOUNT。created_at DESC,id DESCの順。
+        
+        仕様化の補足：status未指定は本人の両状態、S-02は捜索中、S-05は捜索終了を明示指定。登録日時降順。similarCountは状態変更で減らさず、明示除外・年度削除で減る。同時点・同じ集合の20と比較する。
+      x-api-id: "API-14"
+      x-excel-range: "API一覧!A19:M19"
+      x-screen-ids: "S-02, S-05"
+      x-function-ids: "F-12,F-13,F-14"
+      x-roles: "学生"
+      x-controller: "SearchingItemController.getSearchingItem"
+      x-db-tables:
+        - "loss_reports"
+        - "loss_report_colors"
+        - "similar_lost_items"
+        - "lost_items"
+        - "categories"
+        - "subcategories"
+        - "colors"
+        - "buildings"
+        - "floors"
+      x-csrf-required: false
+      parameters:
+        -
+          name: "status"
+          in: "query"
+          required: false
+          description: "省略は本人の両状態。"
+          schema:
+            $ref: "#/components/schemas/ReportStatus"
+        -
+          name: "page"
+          in: "query"
+          required: false
+          description: "0始まり。省略は0。"
+          schema:
+            type: "integer"
+            format: "int32"
+            minimum: 0
+            default: 0
+      responses:
+        "200":
+          description: "成功。"
+          headers:
+            Cache-Control:
+              schema:
+                type: "string"
+                enum:
+                  - "no-store"
+              description: "個人情報・短命URL・トークンをキャッシュしない。"
+          content:
+            "application/json":
+              schema:
+                $ref: "#/components/schemas/LossReportsPage"
+              example:
+                items:
+                  -
+                    reportId: 4
+                    category: "電子機器"
+                    subcategory: "USBメモリ"
+                    colors:
+                      - "黒"
+                    buildingName: null
+                    floorName: null
+                    status: "捜索中"
+                    createdAt: "2027-04-01T10:30:00+09:00"
+                    similarCount: 3
+                page: 0
+                size: 12
+                totalElements: 1
+                totalPages: 1
+        "400":
+          description: "形式・入力検証エラー。必須欠落、不正型/値/関連マスタの所属矛盾。"
+          headers:
+            Cache-Control:
+              schema:
+                type: "string"
+                enum:
+                  - "no-store"
+              description: "個人情報・短命URL・トークンをキャッシュしない。"
+          content:
+            "application/json":
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+        "401":
+          description: "未認証、セッション失効、またはログイン資格情報不一致。"
+          headers:
+            Cache-Control:
+              schema:
+                type: "string"
+                enum:
+                  - "no-store"
+              description: "個人情報・短命URL・トークンをキャッシュしない。"
+          content:
+            "application/json":
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+        "403":
+          description: "認証済みだが必要なロール権限を持たない。GETはCSRFトークンを要求しない。"
+          headers:
+            Cache-Control:
+              schema:
+                type: "string"
+                enum:
+                  - "no-store"
+              description: "個人情報・短命URL・トークンをキャッシュしない。"
+          content:
+            "application/json":
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+        "500":
+          description: "DB/画像保存・署名URL生成などの想定外障害。内部例外は開示しない。"
+          headers:
+            Cache-Control:
+              schema:
+                type: "string"
+                enum:
+                  - "no-store"
+              description: "個人情報・短命URL・トークンをキャッシュしない。"
+          content:
+            "application/json":
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+      security:
+        -
+          sessionCookie: []
+    post:
+      tags:
+        - "SearchingItem"
+      summary: "API-16 遺失物新規登録"
+      operationId: "createLossReport"
+      description: |-
+        遺失物の色は0個以上（上限3なし）。既存拾得物との遡及照合なし。学生IDはセッション由来。任意項目null、空配列[]は選択なし。拾得物の色0～3個とは異なる。
+        
+        仕様化の補足：遺失物本体＋色を1DB TX。student_idはセッション。既存拾得物の照合・通知を行わない。
+      x-api-id: "API-16"
+      x-excel-range: "API一覧!A21:M21"
+      x-screen-ids: "S-03"
+      x-function-ids: "F-12,F-15"
+      x-roles: "学生"
+      x-controller: "SearchingItemController.addSearchingItem"
+      x-db-tables:
+        - "loss_reports"
+        - "loss_report_colors"
+        - "categories"
+        - "subcategories"
+        - "colors"
+        - "buildings"
+        - "floors"
+      x-csrf-required: true
+      responses:
+        "201":
+          description: "成功。"
+          headers:
+            Cache-Control:
+              schema:
+                type: "string"
+                enum:
+                  - "no-store"
+              description: "個人情報・短命URL・トークンをキャッシュしない。"
+          content:
+            "application/json":
+              schema:
+                $ref: "#/components/schemas/LossReportCreatedResponse"
+              example:
+                reportId: 4
+                status: "捜索中"
+        "400":
+          description: "形式・入力検証エラー。必須欠落、不正型/値/関連マスタの所属矛盾。"
+          headers:
+            Cache-Control:
+              schema:
+                type: "string"
+                enum:
+                  - "no-store"
+              description: "個人情報・短命URL・トークンをキャッシュしない。"
+          content:
+            "application/json":
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+        "401":
+          description: "未認証、セッション失効、またはログイン資格情報不一致。"
+          headers:
+            Cache-Control:
+              schema:
+                type: "string"
+                enum:
+                  - "no-store"
+              description: "個人情報・短命URL・トークンをキャッシュしない。"
+          content:
+            "application/json":
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+        "403":
+          description: "認証済みだがロール権限不足、またはCSRFトークン欠落/不正。CSRF検証は認証判定より先に403となる場合がある。"
+          headers:
+            Cache-Control:
+              schema:
+                type: "string"
+                enum:
+                  - "no-store"
+              description: "個人情報・短命URL・トークンをキャッシュしない。"
+          content:
+            "application/json":
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+        "500":
+          description: "DB/画像保存・署名URL生成などの想定外障害。内部例外は開示しない。"
+          headers:
+            Cache-Control:
+              schema:
+                type: "string"
+                enum:
+                  - "no-store"
+              description: "個人情報・短命URL・トークンをキャッシュしない。"
+          content:
+            "application/json":
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+      security:
+        -
+          sessionCookie: []
+          csrfToken: []
+      requestBody:
+        required: true
+        content:
+          "application/json":
+            schema:
+              $ref: "#/components/schemas/LossReportCreateRequest"
+            example:
+              categoryId: 1
+              subcategoryId: 2
+              colorIds:
+                - 1
+              lostDay: null
+              buildingId: null
+              floorId: null
+              lostPlace: null
+              memo: null
+  "/api/loss-reports/{reportId}":
+    get:
+      tags:
+        - "SearchingItem"
+      summary: "API-15 遺失物の詳細・編集初期値"
+      operationId: "getLossReport"
+      description: |-
+        本人所有チェック。本人メモ/遺失日/場所は他学生に返さない。
+        
+        仕様化の補足：セッション本人認可と入力検証を行う。
+      x-api-id: "API-15"
+      x-excel-range: "API一覧!A20:M20"
+      x-screen-ids: "S-02, S-04, S-05"
+      x-function-ids: "F-12,F-13,F-14"
+      x-roles: "学生（所有者）"
+      x-controller: "SearchingItemController.getSearchingItemDetail"
+      x-db-tables:
+        - "loss_reports"
+        - "loss_report_colors"
+      x-csrf-required: false
+      parameters:
+        -
+          name: "reportId"
+          in: "path"
+          required: true
+          description: "内部一意ID。表示No.を指定しない。"
+          schema:
+            type: "integer"
+            format: "int32"
+            description: "内部一意ID。loss_reports.id"
+            minimum: 1
+            x-db-column: "loss_reports.id"
+      responses:
+        "200":
+          description: "成功。"
+          headers:
+            Cache-Control:
+              schema:
+                type: "string"
+                enum:
+                  - "no-store"
+              description: "個人情報・短命URL・トークンをキャッシュしない。"
+          content:
+            "application/json":
+              schema:
+                $ref: "#/components/schemas/LossReportDetail"
+              example:
+                reportId: 4
+                categoryId: 1
+                subcategoryId: 2
+                colorIds:
+                  - 1
+                lostDay: null
+                buildingId: null
+                floorId: null
+                lostPlace: null
+                memo: null
+                status: "捜索中"
+                closureReasonId: null
+        "400":
+          description: "形式・入力検証エラー。必須欠落、不正型/値/関連マスタの所属矛盾。"
+          headers:
+            Cache-Control:
+              schema:
+                type: "string"
+                enum:
+                  - "no-store"
+              description: "個人情報・短命URL・トークンをキャッシュしない。"
+          content:
+            "application/json":
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+        "401":
+          description: "未認証、セッション失効、またはログイン資格情報不一致。"
+          headers:
+            Cache-Control:
+              schema:
+                type: "string"
+                enum:
+                  - "no-store"
+              description: "個人情報・短命URL・トークンをキャッシュしない。"
+          content:
+            "application/json":
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+        "403":
+          description: "認証済みだが必要なロール権限を持たない。GETはCSRFトークンを要求しない。"
+          headers:
+            Cache-Control:
+              schema:
+                type: "string"
+                enum:
+                  - "no-store"
+              description: "個人情報・短命URL・トークンをキャッシュしない。"
+          content:
+            "application/json":
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+        "404":
+          description: "遺失物が存在しない、または本人所有でない。"
+          headers:
+            Cache-Control:
+              schema:
+                type: "string"
+                enum:
+                  - "no-store"
+              description: "個人情報・短命URL・トークンをキャッシュしない。"
+          content:
+            "application/json":
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+        "500":
+          description: "DB/画像保存・署名URL生成などの想定外障害。内部例外は開示しない。"
+          headers:
+            Cache-Control:
+              schema:
+                type: "string"
+                enum:
+                  - "no-store"
+              description: "個人情報・短命URL・トークンをキャッシュしない。"
+          content:
+            "application/json":
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+      security:
+        -
+          sessionCookie: []
+    put:
+      tags:
+        - "SearchingItem"
+      summary: "API-17 遺失物更新"
+      operationId: "replaceLossReport"
+      description: |-
+        PUTは全項目置換。本人かつ捜索中のみ。現在登録された拾得物を再照合しない。色関連も一括更新。
+        
+        仕様化の補足：本人と捜索中を更新時に検証。created_atを維持しupdated_atをDBトリガーで更新。本体＋色を1DB TX。既存候補を再作成/再通知しない。
+      x-api-id: "API-17"
+      x-excel-range: "API一覧!A22:M22"
+      x-screen-ids: "S-04"
+      x-function-ids: "F-13,F-15"
+      x-roles: "学生（所有者）"
+      x-controller: "SearchingItemController.editSearchingItem"
+      x-db-tables:
+        - "loss_reports"
+        - "loss_report_colors"
+        - "categories"
+        - "subcategories"
+        - "colors"
+        - "buildings"
+        - "floors"
+      x-csrf-required: true
+      parameters:
+        -
+          name: "reportId"
+          in: "path"
+          required: true
+          description: "内部一意ID。表示No.を指定しない。"
+          schema:
+            type: "integer"
+            format: "int32"
+            description: "内部一意ID。loss_reports.id"
+            minimum: 1
+            x-db-column: "loss_reports.id"
+      responses:
+        "204":
+          description: "成功。応答Bodyなし。"
+          headers:
+            Cache-Control:
+              schema:
+                type: "string"
+                enum:
+                  - "no-store"
+              description: "個人情報・短命URL・トークンをキャッシュしない。"
+        "400":
+          description: "形式・入力検証エラー。必須欠落、不正型/値/関連マスタの所属矛盾。"
+          headers:
+            Cache-Control:
+              schema:
+                type: "string"
+                enum:
+                  - "no-store"
+              description: "個人情報・短命URL・トークンをキャッシュしない。"
+          content:
+            "application/json":
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+        "401":
+          description: "未認証、セッション失効、またはログイン資格情報不一致。"
+          headers:
+            Cache-Control:
+              schema:
+                type: "string"
+                enum:
+                  - "no-store"
+              description: "個人情報・短命URL・トークンをキャッシュしない。"
+          content:
+            "application/json":
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+        "403":
+          description: "認証済みだがロール権限不足、またはCSRFトークン欠落/不正。CSRF検証は認証判定より先に403となる場合がある。"
+          headers:
+            Cache-Control:
+              schema:
+                type: "string"
+                enum:
+                  - "no-store"
+              description: "個人情報・短命URL・トークンをキャッシュしない。"
+          content:
+            "application/json":
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+        "404":
+          description: "本人の遺失物が存在しない。"
+          headers:
+            Cache-Control:
+              schema:
+                type: "string"
+                enum:
+                  - "no-store"
+              description: "個人情報・短命URL・トークンをキャッシュしない。"
+          content:
+            "application/json":
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+        "409":
+          description: "捜索終了済み、または終了処理と競合。"
+          headers:
+            Cache-Control:
+              schema:
+                type: "string"
+                enum:
+                  - "no-store"
+              description: "個人情報・短命URL・トークンをキャッシュしない。"
+          content:
+            "application/json":
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+              example:
+                code: "INVALID_STATE"
+                message: "この状態では操作できません"
+                details: {}
+        "500":
+          description: "DB/画像保存・署名URL生成などの想定外障害。内部例外は開示しない。"
+          headers:
+            Cache-Control:
+              schema:
+                type: "string"
+                enum:
+                  - "no-store"
+              description: "個人情報・短命URL・トークンをキャッシュしない。"
+          content:
+            "application/json":
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+      security:
+        -
+          sessionCookie: []
+          csrfToken: []
+      requestBody:
+        required: true
+        content:
+          "application/json":
+            schema:
+              $ref: "#/components/schemas/LossReportReplaceRequest"
+            example:
+              categoryId: 1
+              subcategoryId: 2
+              colorIds:
+                - 1
+              lostDay: null
+              buildingId: null
+              floorId: null
+              lostPlace: null
+              memo: null
+  "/api/loss-reports/{reportId}/close":
+    patch:
+      tags:
+        - "SearchingItem"
+      summary: "API-18 捜索終了"
+      operationId: "closeLossReport"
+      description: |-
+        本人の捜索中のみ終了可能。終了時の理由記録と状態変更はDBトランザクション。
+        
+        仕様化の補足：本人所有かつ捜索中→捜索終了とclosure_reason_idを同一TX。理由はAPI-07の実在マスタ。
+      x-api-id: "API-18"
+      x-excel-range: "API一覧!A23:M23"
+      x-screen-ids: "S-02 / S-02D-02"
+      x-function-ids: "F-14"
+      x-roles: "学生（所有者）"
+      x-controller: "SearchingItemController.finishSearch"
+      x-db-tables:
+        - "loss_reports"
+        - "closure_reasons"
+      x-csrf-required: true
+      parameters:
+        -
+          name: "reportId"
+          in: "path"
+          required: true
+          description: "内部一意ID。表示No.を指定しない。"
+          schema:
+            type: "integer"
+            format: "int32"
+            description: "内部一意ID。loss_reports.id"
+            minimum: 1
+            x-db-column: "loss_reports.id"
+      responses:
+        "204":
+          description: "成功。応答Bodyなし。"
+          headers:
+            Cache-Control:
+              schema:
+                type: "string"
+                enum:
+                  - "no-store"
+              description: "個人情報・短命URL・トークンをキャッシュしない。"
+        "400":
+          description: "形式・入力検証エラー。必須欠落、不正型/値/関連マスタの所属矛盾。"
+          headers:
+            Cache-Control:
+              schema:
+                type: "string"
+                enum:
+                  - "no-store"
+              description: "個人情報・短命URL・トークンをキャッシュしない。"
+          content:
+            "application/json":
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+        "401":
+          description: "未認証、セッション失効、またはログイン資格情報不一致。"
+          headers:
+            Cache-Control:
+              schema:
+                type: "string"
+                enum:
+                  - "no-store"
+              description: "個人情報・短命URL・トークンをキャッシュしない。"
+          content:
+            "application/json":
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+        "403":
+          description: "認証済みだがロール権限不足、またはCSRFトークン欠落/不正。CSRF検証は認証判定より先に403となる場合がある。"
+          headers:
+            Cache-Control:
+              schema:
+                type: "string"
+                enum:
+                  - "no-store"
+              description: "個人情報・短命URL・トークンをキャッシュしない。"
+          content:
+            "application/json":
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+        "404":
+          description: "対象不存在、本人の対象でない場合の存在秘匿、または学生に公開不可。"
+          headers:
+            Cache-Control:
+              schema:
+                type: "string"
+                enum:
+                  - "no-store"
+              description: "個人情報・短命URL・トークンをキャッシュしない。"
+          content:
+            "application/json":
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+        "409":
+          description: "既に捜索終了、または編集/再開等と競合。"
+          headers:
+            Cache-Control:
+              schema:
+                type: "string"
+                enum:
+                  - "no-store"
+              description: "個人情報・短命URL・トークンをキャッシュしない。"
+          content:
+            "application/json":
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+              example:
+                code: "INVALID_STATE"
+                message: "この状態では操作できません"
+                details: {}
+        "500":
+          description: "DB/画像保存・署名URL生成などの想定外障害。内部例外は開示しない。"
+          headers:
+            Cache-Control:
+              schema:
+                type: "string"
+                enum:
+                  - "no-store"
+              description: "個人情報・短命URL・トークンをキャッシュしない。"
+          content:
+            "application/json":
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+      security:
+        -
+          sessionCookie: []
+          csrfToken: []
+      requestBody:
+        required: true
+        content:
+          "application/json":
+            schema:
+              $ref: "#/components/schemas/CloseReportRequest"
+            example:
+              closureReasonId: 1
+  "/api/loss-reports/{reportId}/reopen":
+    patch:
+      tags:
+        - "SearchingItem"
+      summary: "API-19 捜索再開"
+      operationId: "reopenLossReport"
+      description: |-
+        本人所有の捜索終了のみ再開可能。closure_reason_idはNULL、過去の拾得物を再照合しない。
+        
+        仕様化の補足：本人所有かつ捜索終了→捜索中とclosure_reason_id=NULLを同一TX。過去拾得物との再照合なし。
+      x-api-id: "API-19"
+      x-excel-range: "API一覧!A24:M24"
+      x-screen-ids: "S-05 / S-05D"
+      x-function-ids: "F-14"
+      x-roles: "学生（所有者）"
+      x-controller: "SearchingItemController.restartSearching"
+      x-db-tables:
+        - "loss_reports"
+      x-csrf-required: true
+      parameters:
+        -
+          name: "reportId"
+          in: "path"
+          required: true
+          description: "内部一意ID。表示No.を指定しない。"
+          schema:
+            type: "integer"
+            format: "int32"
+            description: "内部一意ID。loss_reports.id"
+            minimum: 1
+            x-db-column: "loss_reports.id"
+      responses:
+        "204":
+          description: "成功。応答Bodyなし。"
+          headers:
+            Cache-Control:
+              schema:
+                type: "string"
+                enum:
+                  - "no-store"
+              description: "個人情報・短命URL・トークンをキャッシュしない。"
+        "400":
+          description: "形式・入力検証エラー。必須欠落、不正型/値/関連マスタの所属矛盾。"
+          headers:
+            Cache-Control:
+              schema:
+                type: "string"
+                enum:
+                  - "no-store"
+              description: "個人情報・短命URL・トークンをキャッシュしない。"
+          content:
+            "application/json":
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+        "401":
+          description: "未認証、セッション失効、またはログイン資格情報不一致。"
+          headers:
+            Cache-Control:
+              schema:
+                type: "string"
+                enum:
+                  - "no-store"
+              description: "個人情報・短命URL・トークンをキャッシュしない。"
+          content:
+            "application/json":
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+        "403":
+          description: "認証済みだがロール権限不足、またはCSRFトークン欠落/不正。CSRF検証は認証判定より先に403となる場合がある。"
+          headers:
+            Cache-Control:
+              schema:
+                type: "string"
+                enum:
+                  - "no-store"
+              description: "個人情報・短命URL・トークンをキャッシュしない。"
+          content:
+            "application/json":
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+        "404":
+          description: "対象不存在、本人の対象でない場合の存在秘匿、または学生に公開不可。"
+          headers:
+            Cache-Control:
+              schema:
+                type: "string"
+                enum:
+                  - "no-store"
+              description: "個人情報・短命URL・トークンをキャッシュしない。"
+          content:
+            "application/json":
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+        "409":
+          description: "既に捜索中、または終了/編集等と競合。"
+          headers:
+            Cache-Control:
+              schema:
+                type: "string"
+                enum:
+                  - "no-store"
+              description: "個人情報・短命URL・トークンをキャッシュしない。"
+          content:
+            "application/json":
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+              example:
+                code: "INVALID_STATE"
+                message: "この状態では操作できません"
+                details: {}
+        "500":
+          description: "DB/画像保存・署名URL生成などの想定外障害。内部例外は開示しない。"
+          headers:
+            Cache-Control:
+              schema:
+                type: "string"
+                enum:
+                  - "no-store"
+              description: "個人情報・短命URL・トークンをキャッシュしない。"
+          content:
+            "application/json":
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+      security:
+        -
+          sessionCookie: []
+          csrfToken: []
+  "/api/loss-reports/{reportId}/similar-items":
+    get:
+      tags:
+        - "SearchingItem"
+      summary: "API-20 遺失物別の類似拾得物一覧"
+      operationId: "getSimilarItems"
+      description: |-
+        本人所有reportId→similar_lost_items関連で認可。状態変更だけでは候補を除外しない。PUBLIC_HELDなら写真・分類を公開。PRIVATE_HELD/NOT_HELDはResponseにitemNoと受付年度academicYear（操作識別用itemIdも）を返すが、候補カードに表示するのは忘れ物No.のみ。選択した際は取得済みの値を使った制限付き詳細ポップアップに忘れ物No.・受付年度・状態別の閲覧不可案内を表示し、分類/代表画像IDとURLはnull、available=false、詳細/署名URLは拒否。PRIVATE_HELDでは「この拾得物は現在確認できません」とS-02厚生窓口への確認案内、NOT_HELDでは「この拾得物は、処分予定・返却済み・処分済みのいずれかの状態にあるため、現在確認できません。」をReactの制限付き詳細ポップアップで表示し、非保管中を優先。page/sizeは受け付けず全件を返す。API-14のsimilarCountと同じ関連集合。学生本人の明示除外のみAPI-21で削除、年度物理削除時はFK CASCADE。UUIDなし。 PUBLIC_HELDの代表画像URLを初回から返す。閲覧制限時は画像URLをnullとする。画像読み込み失敗時の再発行はAPI-10。 PUBLIC_HELDのthumbnailImageIdはthumbnailUrlと同じ代表画像を示す。全状態でitemIdとitemNoを分離し、年度とNo.が同じでもitemIdで候補を一意に識別する。 PUBLIC_HELDの候補カード選択時はAPI-09から詳細を取得して同じ画面のポップアップに表示する。どの状態の候補カードにも受付年度は表示しない。
+        
+        仕様化の補足：page/sizeは定義しない。全候補取得。制限カードを残してitemNo/academicYearだけ公開する。PUBLIC_HELD選択時は09、制限カードは取得済み値でポップアップ。取得後に状態が変わった場合の再確認は09と同じ手順。候補の並び順は資料未確定なので固定順を契約しない。
+      x-api-id: "API-20"
+      x-excel-range: "API一覧!A25:M25"
+      x-screen-ids: "S-02, UC-8"
+      x-function-ids: "F-15,F-16"
+      x-roles: "学生（所有者）"
+      x-controller: "SearchingItemController.getSimilarItem"
+      x-db-tables:
+        - "loss_reports"
+        - "similar_lost_items"
+        - "lost_items"
+        - "image_paths"
+        - "lost_item_colors"
+        - "categories"
+        - "subcategories"
+        - "colors"
+      x-csrf-required: false
+      parameters:
+        -
+          name: "reportId"
+          in: "path"
+          required: true
+          description: "内部一意ID。表示No.を指定しない。"
+          schema:
+            type: "integer"
+            format: "int32"
+            description: "内部一意ID。loss_reports.id"
+            minimum: 1
+            x-db-column: "loss_reports.id"
+      responses:
+        "200":
+          description: "成功。"
+          headers:
+            Cache-Control:
+              schema:
+                type: "string"
+                enum:
+                  - "no-store"
+              description: "個人情報・短命URL・トークンをキャッシュしない。"
+          content:
+            "application/json":
+              schema:
+                $ref: "#/components/schemas/SimilarItemsResponse"
+              example:
+                items:
+                  -
+                    itemId: 1501
+                    itemNo: 1
+                    academicYear: 2027
+                    category: "電子機器"
+                    subcategory: "USBメモリ"
+                    colors:
+                      - "黒"
+                    displayState: "PUBLIC_HELD"
+                    available: true
+                    thumbnailImageId: 101
+                    thumbnailUrl: "https://images.example.invalid/lost-found/photo-101?X-Amz-Expires=180&X-Amz-Signature=EXAMPLE"
+                  -
+                    itemId: 1502
+                    itemNo: 2
+                    academicYear: 2027
+                    category: null
+                    subcategory: null
+                    colors: null
+                    displayState: "PRIVATE_HELD"
+                    available: false
+                    thumbnailImageId: null
+                    thumbnailUrl: null
+                  -
+                    itemId: 1503
+                    itemNo: 3
+                    academicYear: 2027
+                    category: null
+                    subcategory: null
+                    colors: null
+                    displayState: "NOT_HELD"
+                    available: false
+                    thumbnailImageId: null
+                    thumbnailUrl: null
+        "400":
+          description: "形式・入力検証エラー。必須欠落、不正型/値/関連マスタの所属矛盾。"
+          headers:
+            Cache-Control:
+              schema:
+                type: "string"
+                enum:
+                  - "no-store"
+              description: "個人情報・短命URL・トークンをキャッシュしない。"
+          content:
+            "application/json":
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+        "401":
+          description: "未認証、セッション失効、またはログイン資格情報不一致。"
+          headers:
+            Cache-Control:
+              schema:
+                type: "string"
+                enum:
+                  - "no-store"
+              description: "個人情報・短命URL・トークンをキャッシュしない。"
+          content:
+            "application/json":
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+        "403":
+          description: "認証済みだが必要なロール権限を持たない。GETはCSRFトークンを要求しない。"
+          headers:
+            Cache-Control:
+              schema:
+                type: "string"
+                enum:
+                  - "no-store"
+              description: "個人情報・短命URL・トークンをキャッシュしない。"
+          content:
+            "application/json":
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+        "404":
+          description: "遺失物が存在しない、または本人所有でない。"
+          headers:
+            Cache-Control:
+              schema:
+                type: "string"
+                enum:
+                  - "no-store"
+              description: "個人情報・短命URL・トークンをキャッシュしない。"
+          content:
+            "application/json":
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+        "500":
+          description: "DB/画像保存・署名URL生成などの想定外障害。内部例外は開示しない。"
+          headers:
+            Cache-Control:
+              schema:
+                type: "string"
+                enum:
+                  - "no-store"
+              description: "個人情報・短命URL・トークンをキャッシュしない。"
+          content:
+            "application/json":
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+      security:
+        -
+          sessionCookie: []
+  "/api/loss-reports/{reportId}/similar-items/{itemId}":
+    delete:
+      tags:
+        - "SearchingItem"
+      summary: "API-21 類似候補から除外"
+      operationId: "deleteSimilarItem"
+      description: |-
+        本人所有のreportIdを検証後、指定したsimilar_lost_items(loss_report_id,lost_item_id)関連のみ削除する。拾得物本体は残す。非公開・非保管中でも一覧カードにitemId（内部一意ID）が含まれるため除外可能。管理者による状態変更だけでは候補関連を削除しない。
+        
+        仕様化の補足：本人のreport所有チェックを先に行い、指定候補関連だけ削除する。全状態で除外可能。拾得物本体は削除しない。
+      x-api-id: "API-21"
+      x-excel-range: "API一覧!A26:M26"
+      x-screen-ids: "S-02D-01, UC-8"
+      x-function-ids: "F-15,F-16"
+      x-roles: "学生（所有者）"
+      x-controller: "SearchingItemController.deleteSimilarItem"
+      x-db-tables:
+        - "loss_reports"
+        - "similar_lost_items"
+      x-csrf-required: true
+      parameters:
+        -
+          name: "reportId"
+          in: "path"
+          required: true
+          description: "内部一意ID。表示No.を指定しない。"
+          schema:
+            type: "integer"
+            format: "int32"
+            description: "内部一意ID。loss_reports.id"
+            minimum: 1
+            x-db-column: "loss_reports.id"
+        -
+          name: "itemId"
+          in: "path"
+          required: true
+          description: "内部一意ID。表示No.を指定しない。"
+          schema:
+            $ref: "#/components/schemas/ItemId"
+      responses:
+        "204":
+          description: "成功。応答Bodyなし。"
+          headers:
+            Cache-Control:
+              schema:
+                type: "string"
+                enum:
+                  - "no-store"
+              description: "個人情報・短命URL・トークンをキャッシュしない。"
+        "400":
+          description: "形式・入力検証エラー。必須欠落、不正型/値/関連マスタの所属矛盾。"
+          headers:
+            Cache-Control:
+              schema:
+                type: "string"
+                enum:
+                  - "no-store"
+              description: "個人情報・短命URL・トークンをキャッシュしない。"
+          content:
+            "application/json":
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+        "401":
+          description: "未認証、セッション失効、またはログイン資格情報不一致。"
+          headers:
+            Cache-Control:
+              schema:
+                type: "string"
+                enum:
+                  - "no-store"
+              description: "個人情報・短命URL・トークンをキャッシュしない。"
+          content:
+            "application/json":
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+        "403":
+          description: "認証済みだがロール権限不足、またはCSRFトークン欠落/不正。CSRF検証は認証判定より先に403となる場合がある。"
+          headers:
+            Cache-Control:
+              schema:
+                type: "string"
+                enum:
+                  - "no-store"
+              description: "個人情報・短命URL・トークンをキャッシュしない。"
+          content:
+            "application/json":
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+        "404":
+          description: "本人の遺失物または指定候補関連が存在しない。"
+          headers:
+            Cache-Control:
+              schema:
+                type: "string"
+                enum:
+                  - "no-store"
+              description: "個人情報・短命URL・トークンをキャッシュしない。"
+          content:
+            "application/json":
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+        "500":
+          description: "DB/画像保存・署名URL生成などの想定外障害。内部例外は開示しない。"
+          headers:
+            Cache-Control:
+              schema:
+                type: "string"
+                enum:
+                  - "no-store"
+              description: "個人情報・短命URL・トークンをキャッシュしない。"
+          content:
+            "application/json":
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+      security:
+        -
+          sessionCookie: []
+          csrfToken: []
+  "/api/admin/found-items":
+    get:
+      tags:
+        - "AdminSearchItem"
+      summary: "API-22 管理者用拾得物一覧・検索"
+      operationId: "searchAdminItems"
+      description: |-
+        初期size=10、10/20/50/100を許可。受付年度DESC→年度内No.DESC（academic_year DESC,item_no DESC,id DESC）、公開/非公開および全状態を検索。itemsではitemId,itemNo,academicYear,category,subcategory,colors,isPublic,itemStatus,foundDay,buildingId,floorId,foundTimeSlot,foundPlace,thumbnailImageId等の管理一覧表示用情報を返す。返却済/処分済も検索対象。No検索優先。指定No.に一致する全年度の拾得物を検索し、管理者一覧では忘れ物No.と拾得日（年月日）を併記して各年度のレコードを区別する（academicYearもResponseに含める）。 代表画像1枚の初回署名URLを直接返す。画像読み込み失敗時はAPI-10で再発行。
+        
+        仕様化の補足：foundPlaceはExcel J27/K27と同期済み。管理者向けの具体的な拾得場所（lost_items.found_place）をstring|null、最大50文字で返し、未入力時はnull。学生向けResponseには追加しない。号館/階の名称は共通API-05で解決。No検索は全年度優先、未指定条件は除外。
+      x-api-id: "API-22"
+      x-excel-range: "API一覧!A27:M27"
+      x-screen-ids: "A-02"
+      x-function-ids: "F-17,F-18"
+      x-roles: "管理者"
+      x-controller: "AdminSearchItemController.searchLostItems"
+      x-db-tables:
+        - "lost_items"
+        - "image_paths"
+        - "lost_item_colors"
+        - "categories"
+        - "subcategories"
+        - "colors"
+      x-csrf-required: false
+      parameters:
+        -
+          name: "itemNo"
+          in: "query"
+          required: false
+          description: "No.を優先し全受付年度を横断。0/負数/整数でない値は400。"
+          schema:
+            $ref: "#/components/schemas/ItemNo"
+        -
+          name: "categoryId"
+          in: "query"
+          required: false
+          description: "管理者向けの任意のカテゴリ検索条件。未指定ならカテゴリで絞り込まない。itemNo指定時はNo.検索を優先する。"
+          schema:
+            type: "integer"
+            format: "int32"
+            minimum: 1
+        -
+          name: "subcategoryIds"
+          in: "query"
+          required: false
+          description: "同名Queryを繰り返す。各OR。例 subcategoryIds=2&subcategoryIds=3。"
+          schema:
+            type: "array"
+            items:
+              type: "integer"
+              format: "int32"
+              minimum: 1
+            minItems: 0
+          style: "form"
+          explode: true
+        -
+          name: "colorIds"
+          in: "query"
+          required: false
+          description: "同名Queryを繰り返す。各OR。他の項目とはAND。"
+          schema:
+            type: "array"
+            items:
+              type: "integer"
+              format: "int32"
+              minimum: 1
+            minItems: 0
+          style: "form"
+          explode: true
+        -
+          name: "foundDay"
+          in: "query"
+          required: false
+          description: ""
+          schema:
+            type: "string"
+            format: "date"
+        -
+          name: "buildingId"
+          in: "query"
+          required: false
+          description: ""
+          schema:
+            type: "integer"
+            format: "int32"
+            minimum: 1
+        -
+          name: "floorId"
+          in: "query"
+          required: false
+          description: "指定号館に所属する階。階指定時は号館必須。"
+          schema:
+            type: "integer"
+            format: "int32"
+            minimum: 1
+        -
+          name: "status"
+          in: "query"
+          required: false
+          description: ""
+          schema:
+            $ref: "#/components/schemas/ItemStatus"
+        -
+          name: "page"
+          in: "query"
+          required: false
+          description: "0始まり。省略は0。"
+          schema:
+            type: "integer"
+            format: "int32"
+            minimum: 0
+            default: 0
+        -
+          name: "size"
+          in: "query"
+          required: false
+          description: ""
+          schema:
+            type: "integer"
+            format: "int32"
+            enum:
+              - 10
+              - 20
+              - 50
+              - 100
+            default: 10
+      responses:
+        "200":
+          description: "成功。"
+          headers:
+            Cache-Control:
+              schema:
+                type: "string"
+                enum:
+                  - "no-store"
+              description: "個人情報・短命URL・トークンをキャッシュしない。"
+          content:
+            "application/json":
+              schema:
+                $ref: "#/components/schemas/AdminItemsPage"
+              example:
+                items:
+                  -
+                    itemId: 1501
+                    itemNo: 1
+                    academicYear: 2027
+                    category: "電子機器"
+                    subcategory: "USBメモリ"
+                    colors:
+                      - "黒"
+                    isPublic: true
+                    itemStatus: "保管中"
+                    foundDay: "2027-03-31"
+                    buildingId: 1
+                    floorId: 2
+                    foundTimeSlot: 9
+                    foundPlace: "2503教室"
+                    thumbnailImageId: 101
+                    thumbnailUrl: "https://images.example.invalid/lost-found/photo-101?X-Amz-Expires=180&X-Amz-Signature=EXAMPLE"
+                page: 0
+                size: 10
+                totalElements: 1
+                totalPages: 1
+        "400":
+          description: "形式・入力検証エラー。必須欠落、不正型/値/関連マスタの所属矛盾。"
+          headers:
+            Cache-Control:
+              schema:
+                type: "string"
+                enum:
+                  - "no-store"
+              description: "個人情報・短命URL・トークンをキャッシュしない。"
+          content:
+            "application/json":
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+        "401":
+          description: "未認証、セッション失効、またはログイン資格情報不一致。"
+          headers:
+            Cache-Control:
+              schema:
+                type: "string"
+                enum:
+                  - "no-store"
+              description: "個人情報・短命URL・トークンをキャッシュしない。"
+          content:
+            "application/json":
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+        "403":
+          description: "認証済みだが必要なロール権限を持たない。GETはCSRFトークンを要求しない。"
+          headers:
+            Cache-Control:
+              schema:
+                type: "string"
+                enum:
+                  - "no-store"
+              description: "個人情報・短命URL・トークンをキャッシュしない。"
+          content:
+            "application/json":
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+        "500":
+          description: "DB/画像保存・署名URL生成などの想定外障害。内部例外は開示しない。"
+          headers:
+            Cache-Control:
+              schema:
+                type: "string"
+                enum:
+                  - "no-store"
+              description: "個人情報・短命URL・トークンをキャッシュしない。"
+          content:
+            "application/json":
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+      security:
+        -
+          sessionCookie: []
+    post:
+      tags:
+        - "ManageLostItem"
+      summary: "API-24 拾得物新規登録（画像付き）"
+      operationId: "createFoundItem"
+      description: |-
+        写真1〜3枚・拾得物色0～3。新画像保存→拾得物/画像パス/色/新規類似候補を同一DBトランザクションで登録・確定。候補作成失敗ならDBをロールバックし、保存済み新画像を補償削除。コミット成功後に新規候補へSMTPメール通知（Spring Mail／JavaMailSender）し、通知失敗でも登録成功201を維持。ERRORはコンソール（可能ならファイル）。新規照合はこの処理のみ。 登録時に受付年度academic_year（INTEGER）と年度内連番item_no（INTEGER）をサーバー側で算出・挿入しDB制約で保証する。受付年度は4月1日0:00（Asia/Tokyo）で切替え、当該年度の最初は1。登録は厚生窓口のタブレット1台で順次実行する運用とし、特別な同時登録用排他ロックは採用しない。年度内の最大item_no＋1を新規番号とし、送信中は登録ボタンを無効化する。番号の重複は許容しないため、DB側の複合UNIQUE(academic_year,item_no)の適用を確認する。既存itemId=lost_items.idは継続採番。返却値のitemIdとitemNoは同一であるとは限らない。 今回添付テーブルでitem_no・academic_yearのINTEGER NOT NULLおよび複合UNIQUEを確認済み。実DDLへの適用は実装時に検証する。created_at/created_dayはDB側DEFAULT、found_dayとbuilding_idは必須、found_time_slot（0～23）・floor_id・found_placeは任意。is_public既定値false。
+        
+        仕様化の補足：Storage新画像保存が全件成功→単一DB TXで受付年度/年度No算出、拾得物・色・画像パス・新規類似候補を登録→コミット後だけSMTPメール通知（Spring Mail／JavaMailSender）。DB失敗時は全rollback＋新画像補償削除。メール送信失敗は201を維持。1台順次運用/MAX(item_no)+1、初年度MAXなしは1。専用採番ロックや新採番表は追加しない。DB複合UNIQUE違反では失敗し重複番号を保存しない。
+        D-07: JPEG/PNG/HEIC/HEIF、入力1枚10MB（10,485,760バイト）以下。実内容を検証しHEIC/HEIFはJPEG変換後にS3保存。multipart全体35MB（36,700,160バイト）。画像エラーは既存ErrorResponseのcode/messageで原因を区別する。
+      x-api-id: "API-24"
+      x-excel-range: "API一覧!A29:M29"
+      x-screen-ids: "A-01"
+      x-function-ids: "F-03,F-15,F-16"
+      x-roles: "管理者"
+      x-controller: "ManageLostItemController.addLostItem"
+      x-db-tables:
+        - "lost_items"
+        - "image_paths"
+        - "lost_item_colors"
+        - "loss_reports"
+        - "loss_report_colors"
+        - "similar_lost_items"
+        - "students"
+      x-csrf-required: true
+      responses:
+        "201":
+          description: "成功。"
+          headers:
+            Cache-Control:
+              schema:
+                type: "string"
+                enum:
+                  - "no-store"
+              description: "個人情報・短命URL・トークンをキャッシュしない。"
+          content:
+            "application/json":
+              schema:
+                $ref: "#/components/schemas/FoundItemCreatedResponse"
+              example:
+                itemId: 1501
+                itemNo: 1
+                academicYear: 2027
+                createdDay: "2027-04-01"
+                itemStatus: "保管中"
+        "400":
+          description: "形式・入力検証エラー。必須欠落、不正型/値/関連マスタの所属矛盾。"
+          headers:
+            Cache-Control:
+              schema:
+                type: "string"
+                enum:
+                  - "no-store"
+              description: "個人情報・短命URL・トークンをキャッシュしない。"
+          content:
+            "application/json":
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+              examples:
+                unsupportedImageFormat:
+                  value:
+                    code: "INVALID_REQUEST"
+                    message: "対応していない画像形式です。JPEG・PNG・HEIC・HEIFを選択してください。"
+                tooManyImages:
+                  value:
+                    code: "INVALID_REQUEST"
+                    message: "写真は3枚まで登録できます。"
+                imageRequired:
+                  value:
+                    code: "INVALID_REQUEST"
+                    message: "写真を1枚以上追加してください。"
+                corruptImage:
+                  value:
+                    code: "INVALID_REQUEST"
+                    message: "画像を読み込めません。破損していない画像を選択してください。"
+        "413":
+          description: "画像1枚10MB超過、またはmultipart全体35MB超過。既存PAYLOAD_TOO_LARGEを使用。"
+          headers:
+            Cache-Control:
+              schema:
+                type: "string"
+                enum:
+                  - "no-store"
+          content:
+            "application/json":
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+              examples:
+                imageTooLarge:
+                  value:
+                    code: "PAYLOAD_TOO_LARGE"
+                    message: "画像1枚の容量は10MB以下にしてください。"
+                requestTooLarge:
+                  value:
+                    code: "PAYLOAD_TOO_LARGE"
+                    message: "送信データ全体の容量が上限を超えています。"
+        "401":
+          description: "未認証、セッション失効、またはログイン資格情報不一致。"
+          headers:
+            Cache-Control:
+              schema:
+                type: "string"
+                enum:
+                  - "no-store"
+              description: "個人情報・短命URL・トークンをキャッシュしない。"
+          content:
+            "application/json":
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+        "403":
+          description: "認証済みだがロール権限不足、またはCSRFトークン欠落/不正。CSRF検証は認証判定より先に403となる場合がある。"
+          headers:
+            Cache-Control:
+              schema:
+                type: "string"
+                enum:
+                  - "no-store"
+              description: "個人情報・短命URL・トークンをキャッシュしない。"
+          content:
+            "application/json":
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+        "409":
+          description: "年度内No.の複合UNIQUE等に競合。登録はロールバックする。"
+          headers:
+            Cache-Control:
+              schema:
+                type: "string"
+                enum:
+                  - "no-store"
+              description: "個人情報・短命URL・トークンをキャッシュしない。"
+          content:
+            "application/json":
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+              example:
+                code: "INVALID_STATE"
+                message: "この状態では操作できません"
+                details: {}
+        "500":
+          description: "画像保存/DB/類似候補作成に失敗。DBをロールバックし新画像を補償削除。メール送信失敗は本エラーにせず201。"
+          headers:
+            Cache-Control:
+              schema:
+                type: "string"
+                enum:
+                  - "no-store"
+              description: "個人情報・短命URL・トークンをキャッシュしない。"
+          content:
+            "application/json":
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+              examples:
+                imageConversionFailed:
+                  value:
+                    code: "INTERNAL_SERVER_ERROR"
+                    message: "画像の変換に失敗しました。時間をおいて再度お試しいただくか、JPEG・PNGを選択してください。"
+      security:
+        -
+          sessionCookie: []
+          csrfToken: []
+      x-json-part-example:
+        categoryId: 1
+        subcategoryId: 2
+        colorIds:
+          - 1
+        foundDay: "2027-03-31"
+        foundTimeSlot: 9
+        buildingId: 1
+        floorId: 2
+        foundPlace: "2503教室"
+        isPublic: true
+      x-file-parts:
+        name: "images"
+        minimum: 1
+        maximum: 3
+      requestBody:
+        required: true
+        content:
+          "multipart/form-data":
+            schema:
+              $ref: "#/components/schemas/FoundItemCreateMultipart"
+            encoding:
+              data:
+                contentType: "application/json"
+              images:
+                contentType: "image/jpeg, image/png, image/heic, image/heif"
+  "/api/admin/found-items/photo-suggestions":
+    post:
+      tags: [PhotoSuggestions]
+      summary: "A-01 写真1枚から編集可能な入力候補を取得（保存なし）"
+      operationId: suggestFromPhoto
+      security:
+        - sessionCookie: []
+          csrfToken: []
+      requestBody:
+        required: true
+        content:
+          multipart/form-data:
+            schema:
+              type: object
+              required: [image]
+              properties:
+                image: { type: string, format: binary }
+      responses:
+        "200":
+          description: 不明な分類はnull、色は空配列
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/PhotoSuggestions" }
+        "400": { description: 解析できない画像 }
+        "401": { description: 管理者ログインが必要 }
+        "403": { description: 権限またはCSRFトークンが不正 }
+        "413": { description: 写真の容量超過 }
+        "503": { description: 解析未設定・一時停止・タイムアウト }
+  "/api/admin/found-items/{itemId}":
+    get:
+      tags:
+        - "AdminSearchItem"
+      summary: "API-23 管理者用拾得物詳細・編集初期値"
+      operationId: "getAdminItem"
+      description: |-
+        管理者のみ。画像のimageIdはimage_paths.id、初回署名URLを詳細取得時に直接返す。画像読み込み失敗時はAPI-10で再発行。全状態編集可。拾得物No.（itemNo）・受付年度（academicYear）・受付日（createdDay）は編集不可。itemIdは内部一意ID。 DB項目found_time_slotはSMALLINTの0～23・NULL可。floor_idとfound_placeもNULL可、building_idとfound_dayは必須。
+        
+        仕様化の補足：セッション本人認可と入力検証を行う。
+      x-api-id: "API-23"
+      x-excel-range: "API一覧!A28:M28"
+      x-screen-ids: "A-03, A-04"
+      x-function-ids: "F-04,F-19,F-20"
+      x-roles: "管理者"
+      x-controller: "AdminSearchItemController.searchLostItemDetail"
+      x-db-tables:
+        - "lost_items"
+        - "image_paths"
+        - "lost_item_colors"
+        - "return_lists"
+      x-csrf-required: false
+      parameters:
+        -
+          name: "itemId"
+          in: "path"
+          required: true
+          description: "内部一意ID。表示No.を指定しない。"
+          schema:
+            $ref: "#/components/schemas/ItemId"
+      responses:
+        "200":
+          description: "成功。"
+          headers:
+            Cache-Control:
+              schema:
+                type: "string"
+                enum:
+                  - "no-store"
+              description: "個人情報・短命URL・トークンをキャッシュしない。"
+          content:
+            "application/json":
+              schema:
+                $ref: "#/components/schemas/AdminItemDetail"
+              example:
+                itemId: 1501
+                itemNo: 1
+                academicYear: 2027
+                categoryId: 1
+                subcategoryId: 2
+                colorIds:
+                  - 1
+                foundDay: "2027-03-31"
+                foundTimeSlot: 9
+                buildingId: 1
+                floorId: 2
+                foundPlace: "2503教室"
+                isPublic: true
+                itemStatus: "保管中"
+                createdDay: "2027-04-01"
+                images:
+                  -
+                    imageId: 101
+                    url: "https://images.example.invalid/lost-found/photo-101?X-Amz-Expires=180&X-Amz-Signature=EXAMPLE"
+                returnInfo: null
+                disposedAt: null
+        "400":
+          description: "形式・入力検証エラー。必須欠落、不正型/値/関連マスタの所属矛盾。"
+          headers:
+            Cache-Control:
+              schema:
+                type: "string"
+                enum:
+                  - "no-store"
+              description: "個人情報・短命URL・トークンをキャッシュしない。"
+          content:
+            "application/json":
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+        "401":
+          description: "未認証、セッション失効、またはログイン資格情報不一致。"
+          headers:
+            Cache-Control:
+              schema:
+                type: "string"
+                enum:
+                  - "no-store"
+              description: "個人情報・短命URL・トークンをキャッシュしない。"
+          content:
+            "application/json":
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+        "403":
+          description: "認証済みだが必要なロール権限を持たない。GETはCSRFトークンを要求しない。"
+          headers:
+            Cache-Control:
+              schema:
+                type: "string"
+                enum:
+                  - "no-store"
+              description: "個人情報・短命URL・トークンをキャッシュしない。"
+          content:
+            "application/json":
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+        "404":
+          description: "対象不存在、本人の対象でない場合の存在秘匿、または学生に公開不可。"
+          headers:
+            Cache-Control:
+              schema:
+                type: "string"
+                enum:
+                  - "no-store"
+              description: "個人情報・短命URL・トークンをキャッシュしない。"
+          content:
+            "application/json":
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+        "500":
+          description: "DB/画像保存・署名URL生成などの想定外障害。内部例外は開示しない。"
+          headers:
+            Cache-Control:
+              schema:
+                type: "string"
+                enum:
+                  - "no-store"
+              description: "個人情報・短命URL・トークンをキャッシュしない。"
+          content:
+            "application/json":
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+      security:
+        -
+          sessionCookie: []
+    put:
+      tags:
+        - "ManageLostItem"
+      summary: "API-25 拾得物更新（画像差替え含む）"
+      operationId: "replaceFoundItem"
+      description: |-
+        更新後の写真は1〜3枚。No./受付日は変更不可。保管中・処分予定への訂正は可能だが返却済み/処分済みへの変更は専用確定APIだけ。返却済み→訂正時は返却情報を、処分済み→訂正時は処分日時をクリアする。状態変更でもbookmarks/similar_lost_itemsは保持。Object Storage画像差替えはDBコミット後の旧画像削除と失敗時清掃を別途実装検証。 DBのfound_time_slotはSMALLINT（0～23、任意）、floor_id・found_placeは任意。created_day/academic_year/item_noは管理画面から編集しない。
+        
+        仕様化の補足：新画像保存→単一DB TXで本体・色・画像パス・状態訂正を更新。削除指定画像は対象itemId所有を確認。DB失敗時は新画像だけ補償削除、既存画像は維持。コミット後に不要旧画像を削除、失敗はERROR/後続清掃（DB更新を巻き戻さない）。返却済み→保管中/処分予定ならreturn_lists行をDELETE、処分済み→訂正ならdisposed_at=NULL。通常変更でbookmarks/similar_lost_itemsを消さない。編集で類似照合・SMTPメール通知（Spring Mail／JavaMailSender）しない。
+        D-07: JPEG/PNG/HEIC/HEIF、入力1枚10MB（10,485,760バイト）以下。実内容を検証しHEIC/HEIFはJPEG変換後にS3保存。multipart全体35MB（36,700,160バイト）。画像エラーは既存ErrorResponseのcode/messageで原因を区別する。
+      x-api-id: "API-25"
+      x-excel-range: "API一覧!A30:M30"
+      x-screen-ids: "A-03"
+      x-function-ids: "F-04,F-05"
+      x-roles: "管理者"
+      x-controller: "ManageLostItemController.editLostItem"
+      x-db-tables:
+        - "lost_items"
+        - "image_paths"
+        - "lost_item_colors"
+        - "return_lists"
+      x-csrf-required: true
+      parameters:
+        -
+          name: "itemId"
+          in: "path"
+          required: true
+          description: "内部一意ID。表示No.を指定しない。"
+          schema:
+            $ref: "#/components/schemas/ItemId"
+      responses:
+        "204":
+          description: "成功。応答Bodyなし。"
+          headers:
+            Cache-Control:
+              schema:
+                type: "string"
+                enum:
+                  - "no-store"
+              description: "個人情報・短命URL・トークンをキャッシュしない。"
+        "400":
+          description: "削除画像が対象に所属しない、最終写真0枚、不正分類/場所、必須キー欠落。"
+          headers:
+            Cache-Control:
+              schema:
+                type: "string"
+                enum:
+                  - "no-store"
+              description: "個人情報・短命URL・トークンをキャッシュしない。"
+          content:
+            "application/json":
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+              examples:
+                unsupportedImageFormat:
+                  value:
+                    code: "INVALID_REQUEST"
+                    message: "対応していない画像形式です。JPEG・PNG・HEIC・HEIFを選択してください。"
+                tooManyImages:
+                  value:
+                    code: "INVALID_REQUEST"
+                    message: "写真は3枚まで登録できます。"
+                imageRequired:
+                  value:
+                    code: "INVALID_REQUEST"
+                    message: "写真を1枚以上追加してください。"
+                corruptImage:
+                  value:
+                    code: "INVALID_REQUEST"
+                    message: "画像を読み込めません。破損していない画像を選択してください。"
+        "413":
+          description: "画像1枚10MB超過、またはmultipart全体35MB超過。既存PAYLOAD_TOO_LARGEを使用。"
+          headers:
+            Cache-Control:
+              schema:
+                type: "string"
+                enum:
+                  - "no-store"
+          content:
+            "application/json":
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+              examples:
+                imageTooLarge:
+                  value:
+                    code: "PAYLOAD_TOO_LARGE"
+                    message: "画像1枚の容量は10MB以下にしてください。"
+                requestTooLarge:
+                  value:
+                    code: "PAYLOAD_TOO_LARGE"
+                    message: "送信データ全体の容量が上限を超えています。"
+        "401":
+          description: "未認証、セッション失効、またはログイン資格情報不一致。"
+          headers:
+            Cache-Control:
+              schema:
+                type: "string"
+                enum:
+                  - "no-store"
+              description: "個人情報・短命URL・トークンをキャッシュしない。"
+          content:
+            "application/json":
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+        "403":
+          description: "認証済みだがロール権限不足、またはCSRFトークン欠落/不正。CSRF検証は認証判定より先に403となる場合がある。"
+          headers:
+            Cache-Control:
+              schema:
+                type: "string"
+                enum:
+                  - "no-store"
+              description: "個人情報・短命URL・トークンをキャッシュしない。"
+          content:
+            "application/json":
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+        "404":
+          description: "対象不存在、本人の対象でない場合の存在秘匿、または学生に公開不可。"
+          headers:
+            Cache-Control:
+              schema:
+                type: "string"
+                enum:
+                  - "no-store"
+              description: "個人情報・短命URL・トークンをキャッシュしない。"
+          content:
+            "application/json":
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+        "409":
+          description: "許されない状態変更または並行返却/処分等との競合。"
+          headers:
+            Cache-Control:
+              schema:
+                type: "string"
+                enum:
+                  - "no-store"
+              description: "個人情報・短命URL・トークンをキャッシュしない。"
+          content:
+            "application/json":
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+              example:
+                code: "INVALID_STATE"
+                message: "この状態では操作できません"
+                details: {}
+        "500":
+          description: "新画像保存やDB更新に失敗。既存画像と既存DBを維持。コミット後の旧画像清掃失敗は更新成功204を維持。"
+          headers:
+            Cache-Control:
+              schema:
+                type: "string"
+                enum:
+                  - "no-store"
+              description: "個人情報・短命URL・トークンをキャッシュしない。"
+          content:
+            "application/json":
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+              examples:
+                imageConversionFailed:
+                  value:
+                    code: "INTERNAL_SERVER_ERROR"
+                    message: "画像の変換に失敗しました。時間をおいて再度お試しいただくか、JPEG・PNGを選択してください。"
+      security:
+        -
+          sessionCookie: []
+          csrfToken: []
+      x-json-part-example:
+        categoryId: 1
+        subcategoryId: 2
+        colorIds:
+          - 1
+        foundDay: "2027-03-31"
+        foundTimeSlot: 9
+        buildingId: 1
+        floorId: 2
+        foundPlace: "2503教室"
+        isPublic: true
+        itemStatus: "保管中"
+        removedImageIds: []
+      x-file-parts:
+        name: "newImages"
+        minimum: 0
+        maximum: 3
+      requestBody:
+        required: true
+        content:
+          "multipart/form-data":
+            schema:
+              $ref: "#/components/schemas/FoundItemReplaceMultipart"
+            encoding:
+              data:
+                contentType: "application/json"
+              newImages:
+                contentType: "image/jpeg, image/png, image/heic, image/heif"
+  "/api/admin/found-items/{itemId}/return":
+    post:
+      tags:
+        - "ManageLostItem"
+      summary: "API-26 返却確定"
+      operationId: "returnFoundItem"
+      description: |-
+        返却先学生が未登録の場合は拒否（エラーコードの詳細はOpenAPIで具体化）。保管中または処分予定で現物あり・窓口本人確認済みの場合のみ。return_lists登録と状態変更は同一DBトランザクション。返却済みへの変更でbookmarks/similar_lost_itemsは削除しない。 新テーブル定義のreturn_lists.lost_item_idはUNIQUE。返却記録の重複を防ぎ、receiver_student_idはstudents.idへのFK、handlerは実際の扱者名を記録する。
+        
+        仕様化の補足：現在の状態が保管中/処分予定かを更新時に検証。students存在確認、return_lists INSERTとlost_items状態更新を同一TX。日時はDB DEFAULT。氏名は窓口確認した入力値、学生マスタ氏名と自動一致を必須とする要件はない。QRはReactで読取、本人確認は担当員が行う。
+      x-api-id: "API-26"
+      x-excel-range: "API一覧!A31:M31"
+      x-screen-ids: "A-04"
+      x-function-ids: "F-19,F-20,F-23"
+      x-roles: "管理者"
+      x-controller: "ManageLostItemController.returnLostItem"
+      x-db-tables:
+        - "lost_items"
+        - "return_lists"
+        - "students"
+      x-csrf-required: true
+      parameters:
+        -
+          name: "itemId"
+          in: "path"
+          required: true
+          description: "内部一意ID。表示No.を指定しない。"
+          schema:
+            $ref: "#/components/schemas/ItemId"
+      responses:
+        "200":
+          description: "成功。"
+          headers:
+            Cache-Control:
+              schema:
+                type: "string"
+                enum:
+                  - "no-store"
+              description: "個人情報・短命URL・トークンをキャッシュしない。"
+          content:
+            "application/json":
+              schema:
+                $ref: "#/components/schemas/ReturnResponse"
+              example:
+                itemId: 1501
+                itemStatus: "返却済み"
+                receivedAt: "2027-04-01T11:00:00+09:00"
+        "400":
+          description: "受取学生がstudents未登録、必須項目欠落、文字数超過等。未登録エラーの個別codeは未確定。"
+          headers:
+            Cache-Control:
+              schema:
+                type: "string"
+                enum:
+                  - "no-store"
+              description: "個人情報・短命URL・トークンをキャッシュしない。"
+          content:
+            "application/json":
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+        "401":
+          description: "未認証、セッション失効、またはログイン資格情報不一致。"
+          headers:
+            Cache-Control:
+              schema:
+                type: "string"
+                enum:
+                  - "no-store"
+              description: "個人情報・短命URL・トークンをキャッシュしない。"
+          content:
+            "application/json":
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+        "403":
+          description: "認証済みだがロール権限不足、またはCSRFトークン欠落/不正。CSRF検証は認証判定より先に403となる場合がある。"
+          headers:
+            Cache-Control:
+              schema:
+                type: "string"
+                enum:
+                  - "no-store"
+              description: "個人情報・短命URL・トークンをキャッシュしない。"
+          content:
+            "application/json":
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+        "404":
+          description: "対象不存在、本人の対象でない場合の存在秘匿、または学生に公開不可。"
+          headers:
+            Cache-Control:
+              schema:
+                type: "string"
+                enum:
+                  - "no-store"
+              description: "個人情報・短命URL・トークンをキャッシュしない。"
+          content:
+            "application/json":
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+        "409":
+          description: "返却可能な状態でない、返却記録重複、または処分等との競合。"
+          headers:
+            Cache-Control:
+              schema:
+                type: "string"
+                enum:
+                  - "no-store"
+              description: "個人情報・短命URL・トークンをキャッシュしない。"
+          content:
+            "application/json":
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+              example:
+                code: "INVALID_STATE"
+                message: "この状態では操作できません"
+                details: {}
+        "500":
+          description: "DB/画像保存・署名URL生成などの想定外障害。内部例外は開示しない。"
+          headers:
+            Cache-Control:
+              schema:
+                type: "string"
+                enum:
+                  - "no-store"
+              description: "個人情報・短命URL・トークンをキャッシュしない。"
+          content:
+            "application/json":
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+      security:
+        -
+          sessionCookie: []
+          csrfToken: []
+      requestBody:
+        required: true
+        content:
+          "application/json":
+            schema:
+              $ref: "#/components/schemas/ReturnRequest"
+            example:
+              receiverStudentId: "26fi001"
+              receiverStudentName: "学生 太郎"
+              handler: "厚生 花子"
+  "/api/admin/disposal-candidates":
+    get:
+      tags:
+        - "ManageLostItem"
+      summary: "API-27 処分予定の拾得物一覧"
+      operationId: "getDisposalCandidates"
+      description: |-
+        処分予定の全件をページングなしで取得。Reactで初期全選択・個別解除・件数確認。新しい順／古い順切替。初期sort=itemNoDesc。itemNoDescはacademic_year DESC,item_no DESC,id DESC、itemNoAscはacademic_year ASC,item_no ASC,id ASC。年度ごとのNo.重複はitemIdで区別し、画面にはNo.と受付年度を別表示する。
+        
+        仕様化の補足：ページングなし。Reactで初期全選択/個別解除/選択件数確認。場所名はAPI-05を再利用。sortは年度→年度内No→内部IDの同方向複合順。
+      x-api-id: "API-27"
+      x-excel-range: "API一覧!A32:M32"
+      x-screen-ids: "A-05"
+      x-function-ids: "F-07,F-08"
+      x-roles: "管理者"
+      x-controller: "ManageLostItemController.getScheduledDisposableItems"
+      x-db-tables:
+        - "lost_items"
+        - "lost_item_colors"
+        - "categories"
+        - "subcategories"
+        - "colors"
+      x-csrf-required: false
+      parameters:
+        -
+          name: "sort"
+          in: "query"
+          required: false
+          description: "年度→年度内No→内部IDの複合順。"
+          schema:
+            type: "string"
+            enum:
+              - "itemNoDesc"
+              - "itemNoAsc"
+            default: "itemNoDesc"
+      responses:
+        "200":
+          description: "成功。"
+          headers:
+            Cache-Control:
+              schema:
+                type: "string"
+                enum:
+                  - "no-store"
+              description: "個人情報・短命URL・トークンをキャッシュしない。"
+          content:
+            "application/json":
+              schema:
+                $ref: "#/components/schemas/DisposalCandidatesResponse"
+              example:
+                items:
+                  -
+                    itemId: 1501
+                    itemNo: 1
+                    academicYear: 2027
+                    category: "電子機器"
+                    subcategory: "USBメモリ"
+                    colors:
+                      - "黒"
+                    foundDay: "2027-03-31"
+                    buildingId: 1
+                    floorId: 2
+                    foundPlace: "2503教室"
+        "400":
+          description: "形式・入力検証エラー。必須欠落、不正型/値/関連マスタの所属矛盾。"
+          headers:
+            Cache-Control:
+              schema:
+                type: "string"
+                enum:
+                  - "no-store"
+              description: "個人情報・短命URL・トークンをキャッシュしない。"
+          content:
+            "application/json":
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+        "401":
+          description: "未認証、セッション失効、またはログイン資格情報不一致。"
+          headers:
+            Cache-Control:
+              schema:
+                type: "string"
+                enum:
+                  - "no-store"
+              description: "個人情報・短命URL・トークンをキャッシュしない。"
+          content:
+            "application/json":
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+        "403":
+          description: "認証済みだが必要なロール権限を持たない。GETはCSRFトークンを要求しない。"
+          headers:
+            Cache-Control:
+              schema:
+                type: "string"
+                enum:
+                  - "no-store"
+              description: "個人情報・短命URL・トークンをキャッシュしない。"
+          content:
+            "application/json":
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+        "500":
+          description: "DB/画像保存・署名URL生成などの想定外障害。内部例外は開示しない。"
+          headers:
+            Cache-Control:
+              schema:
+                type: "string"
+                enum:
+                  - "no-store"
+              description: "個人情報・短命URL・トークンをキャッシュしない。"
+          content:
+            "application/json":
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+      security:
+        -
+          sessionCookie: []
+  "/api/admin/disposals":
+    post:
+      tags:
+        - "ManageLostItem"
+      summary: "API-28 選択拾得物の処分確定"
+      operationId: "disposeItems"
+      description: |-
+        実物を処分した後に実行。itemIdsの全件が処分予定であることを検証し、同一DBトランザクションで処分済み・disposedAtを一括更新。途中失敗/競合は全体失敗（例：409）。関連bookmarks/similar_lost_itemsは保持し、年度の実体物理削除時のみCASCADE。
+        
+        仕様化の補足：全指定IDが現存し処分予定であることを再検証して1DB TX。条件付き更新/必要な行ロック等で並行返却・二重操作を検出し1件でも競合なら全rollback409。採番用の特別ロック不採用とは別の更新整合性。0件/重複IDは400。処分日時を自動記録、関連データを保持。
+      x-api-id: "API-28"
+      x-excel-range: "API一覧!A33:M33"
+      x-screen-ids: "A-05"
+      x-function-ids: "F-08"
+      x-roles: "管理者"
+      x-controller: "ManageLostItemController.disposeItems"
+      x-db-tables:
+        - "lost_items"
+      x-csrf-required: true
+      responses:
+        "200":
+          description: "成功。"
+          headers:
+            Cache-Control:
+              schema:
+                type: "string"
+                enum:
+                  - "no-store"
+              description: "個人情報・短命URL・トークンをキャッシュしない。"
+          content:
+            "application/json":
+              schema:
+                $ref: "#/components/schemas/DisposalsResponse"
+              example:
+                updatedCount: 2
+                updatedItemIds:
+                  - 1501
+                  - 1502
+        "400":
+          description: "itemIdsが空、重複、整数以外。"
+          headers:
+            Cache-Control:
+              schema:
+                type: "string"
+                enum:
+                  - "no-store"
+              description: "個人情報・短命URL・トークンをキャッシュしない。"
+          content:
+            "application/json":
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+        "401":
+          description: "未認証、セッション失効、またはログイン資格情報不一致。"
+          headers:
+            Cache-Control:
+              schema:
+                type: "string"
+                enum:
+                  - "no-store"
+              description: "個人情報・短命URL・トークンをキャッシュしない。"
+          content:
+            "application/json":
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+        "403":
+          description: "認証済みだがロール権限不足、またはCSRFトークン欠落/不正。CSRF検証は認証判定より先に403となる場合がある。"
+          headers:
+            Cache-Control:
+              schema:
+                type: "string"
+                enum:
+                  - "no-store"
+              description: "個人情報・短命URL・トークンをキャッシュしない。"
+          content:
+            "application/json":
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+        "404":
+          description: "指定対象が存在しない。更新なし。"
+          headers:
+            Cache-Control:
+              schema:
+                type: "string"
+                enum:
+                  - "no-store"
+              description: "個人情報・短命URL・トークンをキャッシュしない。"
+          content:
+            "application/json":
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+        "409":
+          description: "1件でも現在処分予定でない、または返却/二重処分等と競合。全件更新なし。"
+          headers:
+            Cache-Control:
+              schema:
+                type: "string"
+                enum:
+                  - "no-store"
+              description: "個人情報・短命URL・トークンをキャッシュしない。"
+          content:
+            "application/json":
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+              example:
+                code: "INVALID_STATE"
+                message: "この状態では操作できません"
+                details: {}
+        "500":
+          description: "DB/画像保存・署名URL生成などの想定外障害。内部例外は開示しない。"
+          headers:
+            Cache-Control:
+              schema:
+                type: "string"
+                enum:
+                  - "no-store"
+              description: "個人情報・短命URL・トークンをキャッシュしない。"
+          content:
+            "application/json":
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+      security:
+        -
+          sessionCookie: []
+          csrfToken: []
+      requestBody:
+        required: true
+        content:
+          "application/json":
+            schema:
+              $ref: "#/components/schemas/DisposalsRequest"
+            example:
+              itemIds:
+                - 1501
+                - 1502
+  "/api/auth/csrf":
+    get:
+      tags:
+        - "Auth"
+      summary: "API-29 CSRFトークン取得（専用GET採用）"
+      operationId: "getCsrfToken"
+      description: |-
+        API-29を採用確定。未認証のGET /api/auth/csrfでtoken/headerNameを取得し、Cache-Control:no-store。Spring SecurityのCSRF保護を維持し、ログイン前・成功後・ログアウト後に再取得。更新系は返却headerNameで送信。今回は代替方式への切替を行わない。
+        
+        仕様化の補足：permitAll。トークンは実セッションに保存して返す。ログイン前・成功後・ログアウト後に取得。token/headerNameだけを返し、フレームワークのCsrfToken全体を無条件シリアライズしない。
+      x-api-id: "API-29"
+      x-excel-range: "API一覧!A34:M34"
+      x-screen-ids: "AUTH-01, AUTH-02, 全更新系"
+      x-function-ids: "F-01,F-02"
+      x-roles: "未認証/認証済み"
+      x-controller: "AuthController.getCsrfToken"
+      x-db-tables: []
+      x-csrf-required: false
+      responses:
+        "200":
+          description: "成功。"
+          headers:
+            Cache-Control:
+              schema:
+                type: "string"
+                enum:
+                  - "no-store"
+              description: "個人情報・短命URL・トークンをキャッシュしない。"
+          content:
+            "application/json":
+              schema:
+                $ref: "#/components/schemas/CsrfResponse"
+              example:
+                token: "example-csrf-token"
+                headerName: "X-CSRF-TOKEN"
+        "500":
+          description: "DB/画像保存・署名URL生成などの想定外障害。内部例外は開示しない。"
+          headers:
+            Cache-Control:
+              schema:
+                type: "string"
+                enum:
+                  - "no-store"
+              description: "個人情報・短命URL・トークンをキャッシュしない。"
+          content:
+            "application/json":
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+      security: []
+  "/api/admin/me":
+    get:
+      tags:
+        - "Me"
+      summary: "API-30 管理者ログイン状態確認"
+      operationId: "getAdminMe"
+      description: |-
+        セッションCookieで管理者認証状態を確認する軽量GET。ログイン後の画面復帰時などに利用する。
+        拾得物一覧API-22や選択肢API-05の呼び出し、業務DB参照・更新は不要。
+
+        React側の10分無操作ロック判定を優先する。無操作中のポーリング、
+        セッション延命、画面復帰だけでの実操作タイマー更新には使用しない。
+        401は未認証・失効、403はロール不足。通信失敗や500は認証失効と断定しない。
+      x-api-id: "API-30"
+      x-excel-range: "API一覧!A35:M35"
+      x-screen-ids: "AUTH-02, A-01〜A-06（共通認証確認）"
+      x-function-ids: "F-02"
+      x-roles: "管理者"
+      x-controller: "AdminMeController.getMe（実装時の名称案）"
+      x-db-tables: []
+      x-csrf-required: false
+      responses:
+        "200":
+          description: "管理者セッションが有効。"
+          headers:
+            Cache-Control:
+              schema:
+                type: "string"
+                enum:
+                  - "no-store"
+              description: "認証情報をキャッシュしない。"
+          content:
+            "application/json":
+              schema:
+                $ref: "#/components/schemas/AdminLoginResponse"
+              example:
+                role: "ADMIN"
+        "401":
+          description: "未認証、セッションが存在しない、または失効した。"
+          headers:
+            Cache-Control:
+              schema:
+                type: "string"
+                enum:
+                  - "no-store"
+          content:
+            "application/json":
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+        "403":
+          description: "認証済みだが管理者ロールを持たない（学生セッション等）。GETはCSRF不要。"
+          headers:
+            Cache-Control:
+              schema:
+                type: "string"
+                enum:
+                  - "no-store"
+          content:
+            "application/json":
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+        "500":
+          description: "想定外のサーバー障害。内部例外は開示しない。"
+          headers:
+            Cache-Control:
+              schema:
+                type: "string"
+                enum:
+                  - "no-store"
+          content:
+            "application/json":
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+      security:
+        -
+          sessionCookie: []
+components:
+  schemas:
+    StudentId:
+      type: "string"
+      description: "学籍番号。先頭の0を保持する文字列。"
+      maxLength: 10
+      minLength: 1
+      x-db-column: "students.id"
+    ItemId:
+      type: "integer"
+      format: "int32"
+      description: "内部一意ID。lost_items.id"
+      minimum: 1
+      x-db-column: "lost_items.id"
+    ItemNo:
+      type: "integer"
+      format: "int32"
+      description: "受付年度内の表示番号。年度をまたいで重複し得る。内部IDとは別。"
+      minimum: 1
+      x-db-column: "lost_items.item_no"
+    AcademicYear:
+      type: "integer"
+      format: "int32"
+      description: "受付年度の開始年。4/1 00:00 Asia/Tokyoで切替。例：2027-03-31の受付は2026年度。入力・編集不可。"
+      x-db-column: "lost_items.academic_year"
+    ItemStatus:
+      type: "string"
+      enum:
+        - "保管中"
+        - "処分予定"
+        - "返却済み"
+        - "処分済み"
+      x-db-column: "lost_items.item_status"
+    ReportStatus:
+      type: "string"
+      enum:
+        - "捜索中"
+        - "捜索終了"
+      x-db-column: "loss_reports.status"
+    ImageId:
+      type: "integer"
+      format: "int32"
+      description: "内部一意ID。image_paths.id"
+      minimum: 1
+      x-db-column: "image_paths.id"
+    SignedImage:
+      type: "object"
+      additionalProperties: false
+      required:
+        - "imageId"
+        - "url"
+      properties:
+        imageId:
+          $ref: "#/components/schemas/ImageId"
+        url:
+          type: "string"
+          description: "認可後に発行する署名付きURL。180秒有効。期限日時は返さない。実オブジェクトキーや秘密鍵を別項目に返さない。"
+          format: "uri"
+          pattern: "^https://"
+          x-url-lifetime-seconds: 180
+    StudentLoginRequest:
+      type: "object"
+      additionalProperties: false
+      required:
+        - "studentId"
+        - "password"
+      properties:
+        studentId:
+          $ref: "#/components/schemas/StudentId"
+        password:
+          type: "string"
+          description: "本システム専用パスワード。平文を送信するのはHTTPS上のみ。DBにはハッシュを保存。根拠のない最大長は設定しない。"
+          minLength: 1
+    AdminLoginRequest:
+      type: "object"
+      additionalProperties: false
+      required:
+        - "pin"
+      properties:
+        pin:
+          type: "string"
+          description: "6桁の数字文字列。先頭の0を保持する。DBのPINハッシュ自体を送信しない。"
+          minLength: 6
+          maxLength: 6
+          pattern: "^[0-9]{6}$"
+    StudentInfo:
+      type: "object"
+      additionalProperties: false
+      required:
+        - "studentId"
+        - "name"
+      properties:
+        studentId:
+          $ref: "#/components/schemas/StudentId"
+        name:
+          type: "string"
+          maxLength: 20
+          x-db-column: "students.name"
+    StudentLoginResponse:
+      type: "object"
+      additionalProperties: false
+      required:
+        - "studentId"
+        - "name"
+        - "role"
+      properties:
+        studentId:
+          $ref: "#/components/schemas/StudentId"
+        name:
+          type: "string"
+          maxLength: 20
+          x-db-column: "students.name"
+        role:
+          type: "string"
+          enum:
+            - "STUDENT"
+    AdminLoginResponse:
+      type: "object"
+      additionalProperties: false
+      required:
+        - "role"
+      properties:
+        role:
+          type: "string"
+          enum:
+            - "ADMIN"
+    CsrfResponse:
+      type: "object"
+      additionalProperties: false
+      required:
+        - "token"
+        - "headerName"
+      properties:
+        token:
+          type: "string"
+          description: "現在のセッションに対応するCSRFトークン。"
+          minLength: 1
+        headerName:
+          type: "string"
+          description: "更新系で使用する実際のヘッダー名。例示のX-CSRF-TOKENに固定せずこの値を使用。"
+          minLength: 1
+    CategoryOption:
+      type: "object"
+      additionalProperties: false
+      required:
+        - "id"
+        - "name"
+      properties:
+        id:
+          type: "integer"
+          format: "int32"
+          description: "内部一意ID。categories.id"
+          minimum: 1
+          x-db-column: "categories.id"
+        name:
+          type: "string"
+          maxLength: 20
+          x-db-column: "categories.name"
+    SubcategoryOption:
+      type: "object"
+      additionalProperties: false
+      required:
+        - "id"
+        - "name"
+        - "categoryId"
+      properties:
+        id:
+          type: "integer"
+          format: "int32"
+          description: "内部一意ID。subcategories.id"
+          minimum: 1
+          x-db-column: "subcategories.id"
+        name:
+          type: "string"
+          maxLength: 50
+          x-db-column: "subcategories.name"
+        categoryId:
+          type: "integer"
+          format: "int32"
+          description: "内部一意ID。subcategories.category_id"
+          minimum: 1
+          x-db-column: "subcategories.category_id"
+    ColorOption:
+      type: "object"
+      additionalProperties: false
+      required:
+        - "id"
+        - "name"
+      properties:
+        id:
+          type: "integer"
+          format: "int32"
+          description: "内部一意ID。colors.id"
+          minimum: 1
+          x-db-column: "colors.id"
+        name:
+          type: "string"
+          maxLength: 20
+          x-db-column: "colors.name"
+    BuildingOption:
+      type: "object"
+      additionalProperties: false
+      required:
+        - "id"
+        - "name"
+      properties:
+        id:
+          type: "integer"
+          format: "int32"
+          description: "内部一意ID。buildings.id"
+          minimum: 1
+          x-db-column: "buildings.id"
+        name:
+          type: "string"
+          maxLength: 10
+          x-db-column: "buildings.name"
+    FloorOption:
+      type: "object"
+      additionalProperties: false
+      required:
+        - "id"
+        - "name"
+        - "buildingId"
+      properties:
+        id:
+          type: "integer"
+          format: "int32"
+          description: "内部一意ID。floors.id"
+          minimum: 1
+          x-db-column: "floors.id"
+        name:
+          type: "string"
+          maxLength: 10
+          x-db-column: "floors.name"
+        buildingId:
+          type: "integer"
+          format: "int32"
+          description: "内部一意ID。floors.building_id"
+          minimum: 1
+          x-db-column: "floors.building_id"
+    OptionsResponse:
+      type: "object"
+      additionalProperties: false
+      required:
+        - "categories"
+        - "subcategories"
+        - "colors"
+        - "buildings"
+        - "floors"
+      properties:
+        categories:
+          type: "array"
+          items:
+            $ref: "#/components/schemas/CategoryOption"
+          minItems: 0
+        subcategories:
+          type: "array"
+          items:
+            $ref: "#/components/schemas/SubcategoryOption"
+          minItems: 0
+        colors:
+          type: "array"
+          items:
+            $ref: "#/components/schemas/ColorOption"
+          minItems: 0
+        buildings:
+          type: "array"
+          items:
+            $ref: "#/components/schemas/BuildingOption"
+          minItems: 0
+        floors:
+          type: "array"
+          items:
+            $ref: "#/components/schemas/FloorOption"
+          minItems: 0
+    ClosureReasonOption:
+      type: "object"
+      additionalProperties: false
+      required:
+        - "id"
+        - "name"
+      properties:
+        id:
+          type: "integer"
+          format: "int32"
+          description: "内部一意ID。closure_reasons.id"
+          minimum: 1
+          x-db-column: "closure_reasons.id"
+        name:
+          type: "string"
+          description: "終了理由の表示名。DBのreasonをnameに変換。"
+          x-db-column: "closure_reasons.reason"
+    ClosureReasonsResponse:
+      type: "object"
+      additionalProperties: false
+      required:
+        - "closureReasons"
+      properties:
+        closureReasons:
+          type: "array"
+          items:
+            $ref: "#/components/schemas/ClosureReasonOption"
+          minItems: 5
+          maxItems: 5
+      description: "F-14の5種類をマスタから取得。idの固定値は資料で未指定。"
+    PublicItemCard:
+      type: "object"
+      additionalProperties: false
+      required:
+        - "itemId"
+        - "itemNo"
+        - "academicYear"
+        - "category"
+        - "subcategory"
+        - "colors"
+        - "thumbnailImageId"
+        - "thumbnailUrl"
+        - "isBookmarked"
+      properties:
+        itemId:
+          $ref: "#/components/schemas/ItemId"
+        itemNo:
+          $ref: "#/components/schemas/ItemNo"
+        academicYear:
+          $ref: "#/components/schemas/AcademicYear"
+        category:
+          type: "string"
+          maxLength: 20
+          x-db-column: "categories.name"
+        subcategory:
+          type: "string"
+          nullable: true
+          maxLength: 50
+          x-db-column: "subcategories.name"
+        colors:
+          type: "array"
+          items:
+            type: "string"
+            maxLength: 20
+            x-db-column: "colors.name"
+          minItems: 0
+          maxItems: 3
+          uniqueItems: true
+        thumbnailImageId:
+          type: "integer"
+          format: "int32"
+          minimum: 1
+          x-db-column: "image_paths.id (代表画像)"
+        thumbnailUrl:
+          type: "string"
+          description: "認可後に発行する署名付きURL。180秒有効。期限日時は返さない。実オブジェクトキーや秘密鍵を別項目に返さない。"
+          format: "uri"
+          pattern: "^https://"
+          x-url-lifetime-seconds: 180
+        isBookmarked:
+          type: "boolean"
+          nullable: true
+          description: "学生は本人のbookmarks有無。管理者プレビューは必ずnull。"
+    PublicItemDetail:
+      type: "object"
+      additionalProperties: false
+      required:
+        - "itemId"
+        - "itemNo"
+        - "academicYear"
+        - "category"
+        - "subcategory"
+        - "colors"
+        - "imageIds"
+        - "images"
+        - "isBookmarked"
+      properties:
+        itemId:
+          $ref: "#/components/schemas/ItemId"
+        itemNo:
+          $ref: "#/components/schemas/ItemNo"
+        academicYear:
+          $ref: "#/components/schemas/AcademicYear"
+        category:
+          type: "string"
+          maxLength: 20
+          x-db-column: "categories.name"
+        subcategory:
+          type: "string"
+          nullable: true
+          maxLength: 50
+          x-db-column: "subcategories.name"
+        colors:
+          type: "array"
+          items:
+            type: "string"
+            maxLength: 20
+            x-db-column: "colors.name"
+          minItems: 0
+          maxItems: 3
+          uniqueItems: true
+        imageIds:
+          type: "array"
+          items:
+            $ref: "#/components/schemas/ImageId"
+          minItems: 1
+          uniqueItems: true
+        images:
+          type: "array"
+          items:
+            $ref: "#/components/schemas/SignedImage"
+          minItems: 1
+        isBookmarked:
+          type: "boolean"
+          nullable: true
+          description: "学生は本人のbookmarks有無。管理者プレビューは必ずnull。"
+      description: "学生向け公開詳細。imageIdsとimages[].imageIdは同じ集合。拾得日時・場所・受付日・返却情報は含めない。"
+    PublicRelatedCard:
+      type: "object"
+      additionalProperties: false
+      required:
+        - "itemId"
+        - "itemNo"
+        - "academicYear"
+        - "category"
+        - "subcategory"
+        - "colors"
+        - "displayState"
+        - "available"
+        - "thumbnailImageId"
+        - "thumbnailUrl"
+      properties:
+        itemId:
+          $ref: "#/components/schemas/ItemId"
+        itemNo:
+          $ref: "#/components/schemas/ItemNo"
+        academicYear:
+          $ref: "#/components/schemas/AcademicYear"
+        category:
+          type: "string"
+          maxLength: 20
+          x-db-column: "categories.name"
+        subcategory:
+          type: "string"
+          nullable: true
+          maxLength: 50
+          x-db-column: "subcategories.name"
+        colors:
+          type: "array"
+          items:
+            type: "string"
+            maxLength: 20
+            x-db-column: "colors.name"
+          minItems: 0
+          maxItems: 3
+          uniqueItems: true
+        displayState:
+          type: "string"
+          enum:
+            - "PUBLIC_HELD"
+        available:
+          type: "boolean"
+          enum:
+            - true
+        thumbnailImageId:
+          type: "integer"
+          format: "int32"
+          minimum: 1
+          x-db-column: "image_paths.id (代表画像)"
+        thumbnailUrl:
+          type: "string"
+          description: "認可後に発行する署名付きURL。180秒有効。期限日時は返さない。実オブジェクトキーや秘密鍵を別項目に返さない。"
+          format: "uri"
+          pattern: "^https://"
+          x-url-lifetime-seconds: 180
+      description: "本人のbookmarksまたは本人のreport→similar_lost_itemsで認可したカード。itemStatus/isPublicの実値は返さない。"
+    PrivateRelatedCard:
+      type: "object"
+      additionalProperties: false
+      required:
+        - "itemId"
+        - "itemNo"
+        - "academicYear"
+        - "category"
+        - "subcategory"
+        - "colors"
+        - "displayState"
+        - "available"
+        - "thumbnailImageId"
+        - "thumbnailUrl"
+      properties:
+        itemId:
+          $ref: "#/components/schemas/ItemId"
+        itemNo:
+          $ref: "#/components/schemas/ItemNo"
+        academicYear:
+          $ref: "#/components/schemas/AcademicYear"
+        category:
+          type: "string"
+          nullable: true
+          not:
+            type: "string"
+          x-field-extra-annotation: "@jakarta.validation.constraints.Null"
+          description: "閲覧制限時は必ずJSON null。空配列や実値を返さない。"
+        subcategory:
+          type: "string"
+          nullable: true
+          not:
+            type: "string"
+          x-field-extra-annotation: "@jakarta.validation.constraints.Null"
+          description: "閲覧制限時は必ずJSON null。空配列や実値を返さない。"
+        colors:
+          type: "array"
+          nullable: true
+          not:
+            type: "array"
+            items:
+              type: "string"
+          x-field-extra-annotation: "@jakarta.validation.constraints.Null"
+          description: "閲覧制限時は必ずJSON null。空配列や実値を返さない。"
+          items:
+            type: "string"
+        displayState:
+          type: "string"
+          enum:
+            - "PRIVATE_HELD"
+        available:
+          type: "boolean"
+          enum:
+            - false
+        thumbnailImageId:
+          type: "integer"
+          nullable: true
+          not:
+            type: "integer"
+          x-field-extra-annotation: "@jakarta.validation.constraints.Null"
+          description: "閲覧制限時は必ずJSON null。空配列や実値を返さない。"
+        thumbnailUrl:
+          type: "string"
+          nullable: true
+          not:
+            type: "string"
+          x-field-extra-annotation: "@jakarta.validation.constraints.Null"
+          description: "閲覧制限時は必ずJSON null。空配列や実値を返さない。"
+      description: "本人のbookmarksまたは本人のreport→similar_lost_itemsで認可したカード。itemStatus/isPublicの実値は返さない。"
+    NotHeldRelatedCard:
+      type: "object"
+      additionalProperties: false
+      required:
+        - "itemId"
+        - "itemNo"
+        - "academicYear"
+        - "category"
+        - "subcategory"
+        - "colors"
+        - "displayState"
+        - "available"
+        - "thumbnailImageId"
+        - "thumbnailUrl"
+      properties:
+        itemId:
+          $ref: "#/components/schemas/ItemId"
+        itemNo:
+          $ref: "#/components/schemas/ItemNo"
+        academicYear:
+          $ref: "#/components/schemas/AcademicYear"
+        category:
+          type: "string"
+          nullable: true
+          not:
+            type: "string"
+          x-field-extra-annotation: "@jakarta.validation.constraints.Null"
+          description: "閲覧制限時は必ずJSON null。空配列や実値を返さない。"
+        subcategory:
+          type: "string"
+          nullable: true
+          not:
+            type: "string"
+          x-field-extra-annotation: "@jakarta.validation.constraints.Null"
+          description: "閲覧制限時は必ずJSON null。空配列や実値を返さない。"
+        colors:
+          type: "array"
+          nullable: true
+          not:
+            type: "array"
+            items:
+              type: "string"
+          x-field-extra-annotation: "@jakarta.validation.constraints.Null"
+          description: "閲覧制限時は必ずJSON null。空配列や実値を返さない。"
+          items:
+            type: "string"
+        displayState:
+          type: "string"
+          enum:
+            - "NOT_HELD"
+        available:
+          type: "boolean"
+          enum:
+            - false
+        thumbnailImageId:
+          type: "integer"
+          nullable: true
+          not:
+            type: "integer"
+          x-field-extra-annotation: "@jakarta.validation.constraints.Null"
+          description: "閲覧制限時は必ずJSON null。空配列や実値を返さない。"
+        thumbnailUrl:
+          type: "string"
+          nullable: true
+          not:
+            type: "string"
+          x-field-extra-annotation: "@jakarta.validation.constraints.Null"
+          description: "閲覧制限時は必ずJSON null。空配列や実値を返さない。"
+      description: "本人のbookmarksまたは本人のreport→similar_lost_itemsで認可したカード。itemStatus/isPublicの実値は返さない。"
+    RelatedItemCard:
+      oneOf:
+        -
+          $ref: "#/components/schemas/PublicRelatedCard"
+        -
+          $ref: "#/components/schemas/PrivateRelatedCard"
+        -
+          $ref: "#/components/schemas/NotHeldRelatedCard"
+      discriminator:
+        propertyName: "displayState"
+        mapping:
+          PUBLIC_HELD: "#/components/schemas/PublicRelatedCard"
+          PRIVATE_HELD: "#/components/schemas/PrivateRelatedCard"
+          NOT_HELD: "#/components/schemas/NotHeldRelatedCard"
+      description: "NOT_HELDを非公開より優先。PRIVATE_HELDは保管中かつ非公開、PUBLIC_HELDは保管中かつ公開。全状態でitemNo/academicYearを返すが、カードはNo.のみ、年度は選択後のポップアップで表示。"
+    PublicItemsPage:
+      type: "object"
+      additionalProperties: false
+      required:
+        - "items"
+        - "page"
+        - "size"
+        - "totalElements"
+        - "totalPages"
+      properties:
+        items:
+          type: "array"
+          items:
+            $ref: "#/components/schemas/PublicItemCard"
+          minItems: 0
+        page:
+          type: "integer"
+          format: "int32"
+          description: "0始まり。"
+          minimum: 0
+        size:
+          type: "integer"
+          format: "int32"
+          description: "1ページの件数。"
+          minimum: 1
+          enum:
+            - 20
+        totalElements:
+          type: "integer"
+          format: "int64"
+          minimum: 0
+          description: "絞り込み・認可後の集合の総件数。"
+        totalPages:
+          type: "integer"
+          format: "int32"
+          description: "ceil(totalElements/size)。0件時は0。"
+          minimum: 0
+      description: "検索結果なし・有効な範囲外ページは200でitems=[]。COUNTとページ抽出は同じ認可・検索条件を用いる。"
+    BookmarksPage:
+      type: "object"
+      additionalProperties: false
+      required:
+        - "items"
+        - "page"
+        - "size"
+        - "totalElements"
+        - "totalPages"
+      properties:
+        items:
+          type: "array"
+          items:
+            $ref: "#/components/schemas/RelatedItemCard"
+          minItems: 0
+        page:
+          type: "integer"
+          format: "int32"
+          description: "0始まり。"
+          minimum: 0
+        size:
+          type: "integer"
+          format: "int32"
+          description: "1ページの件数。"
+          minimum: 1
+          enum:
+            - 20
+        totalElements:
+          type: "integer"
+          format: "int64"
+          minimum: 0
+          description: "絞り込み・認可後の集合の総件数。"
+        totalPages:
+          type: "integer"
+          format: "int32"
+          description: "ceil(totalElements/size)。0件時は0。"
+          minimum: 0
+      description: "検索結果なし・有効な範囲外ページは200でitems=[]。COUNTとページ抽出は同じ認可・検索条件を用いる。"
+    BookmarkCreateRequest:
+      type: "object"
+      additionalProperties: false
+      required:
+        - "itemId"
+      properties:
+        itemId:
+          $ref: "#/components/schemas/ItemId"
+    BookmarkCreatedResponse:
+      type: "object"
+      additionalProperties: false
+      required:
+        - "itemId"
+      properties:
+        itemId:
+          $ref: "#/components/schemas/ItemId"
+    LossReportCard:
+      type: "object"
+      additionalProperties: false
+      required:
+        - "reportId"
+        - "category"
+        - "subcategory"
+        - "colors"
+        - "buildingName"
+        - "floorName"
+        - "status"
+        - "createdAt"
+        - "similarCount"
+      properties:
+        reportId:
+          type: "integer"
+          format: "int32"
+          description: "内部一意ID。loss_reports.id"
+          minimum: 1
+          x-db-column: "loss_reports.id"
+        category:
+          type: "string"
+          maxLength: 20
+        subcategory:
+          type: "string"
+          nullable: true
+          maxLength: 50
+        colors:
+          type: "array"
+          items:
+            type: "string"
+            maxLength: 20
+          minItems: 0
+          uniqueItems: true
+        buildingName:
+          type: "string"
+          nullable: true
+          maxLength: 10
+          x-db-column: "buildings.name"
+        floorName:
+          type: "string"
+          nullable: true
+          maxLength: 10
+          x-db-column: "floors.name"
+        status:
+          $ref: "#/components/schemas/ReportStatus"
+        createdAt:
+          type: "string"
+          description: "登録日時。更新順にしない。 オフセット付きISO 8601。"
+          format: "date-time"
+          x-db-column: "loss_reports.created_at"
+        similarCount:
+          type: "integer"
+          format: "int32"
+          description: "全状態の現存・未除外のsimilar_lost_items件数。同時点のAPI-20 items.lengthと一致。"
+          minimum: 0
+    LossReportsPage:
+      type: "object"
+      additionalProperties: false
+      required:
+        - "items"
+        - "page"
+        - "size"
+        - "totalElements"
+        - "totalPages"
+      properties:
+        items:
+          type: "array"
+          items:
+            $ref: "#/components/schemas/LossReportCard"
+          minItems: 0
+        page:
+          type: "integer"
+          format: "int32"
+          description: "0始まり。"
+          minimum: 0
+        size:
+          type: "integer"
+          format: "int32"
+          description: "1ページの件数。"
+          minimum: 1
+          enum:
+            - 12
+        totalElements:
+          type: "integer"
+          format: "int64"
+          minimum: 0
+          description: "絞り込み・認可後の集合の総件数。"
+        totalPages:
+          type: "integer"
+          format: "int32"
+          description: "ceil(totalElements/size)。0件時は0。"
+          minimum: 0
+      description: "検索結果なし・有効な範囲外ページは200でitems=[]。COUNTとページ抽出は同じ認可・検索条件を用いる。"
+    LossReportCreateRequest:
+      type: "object"
+      additionalProperties: false
+      required:
+        - "categoryId"
+      properties:
+        categoryId:
+          type: "integer"
+          format: "int32"
+          description: "内部一意ID。loss_reports.category_id"
+          minimum: 1
+          x-db-column: "loss_reports.category_id"
+        subcategoryId:
+          type: "integer"
+          format: "int32"
+          nullable: true
+          minimum: 1
+          x-db-column: "loss_reports.subcategory_id"
+        colorIds:
+          type: "array"
+          items:
+            type: "integer"
+            format: "int32"
+            description: "内部一意ID。loss_report_colors.color_id"
+            minimum: 1
+            x-db-column: "loss_report_colors.color_id"
+          minItems: 0
+          uniqueItems: true
+        lostDay:
+          type: "string"
+          nullable: true
+          format: "date"
+          x-db-column: "loss_reports.lost_day"
+        buildingId:
+          type: "integer"
+          format: "int32"
+          nullable: true
+          minimum: 1
+          x-db-column: "loss_reports.building_id"
+        floorId:
+          type: "integer"
+          format: "int32"
+          nullable: true
+          minimum: 1
+          x-db-column: "loss_reports.floor_id"
+        lostPlace:
+          type: "string"
+          nullable: true
+          maxLength: 50
+          x-db-column: "loss_reports.lost_place"
+        memo:
+          type: "string"
+          nullable: true
+          x-db-column: "loss_reports.memo"
+      description: "任意の単一値は省略またはnull、色未選択は省略または[]（null不可）。色の上限3は設けない。階指定時は号館必須。サブカテゴリ・階は親に所属すること。"
+    LossReportReplaceRequest:
+      type: "object"
+      additionalProperties: false
+      required:
+        - "categoryId"
+        - "subcategoryId"
+        - "colorIds"
+        - "lostDay"
+        - "buildingId"
+        - "floorId"
+        - "lostPlace"
+        - "memo"
+      properties:
+        categoryId:
+          type: "integer"
+          format: "int32"
+          description: "内部一意ID。loss_reports.category_id"
+          minimum: 1
+          x-db-column: "loss_reports.category_id"
+        subcategoryId:
+          type: "integer"
+          format: "int32"
+          nullable: true
+          minimum: 1
+          x-db-column: "loss_reports.subcategory_id"
+        colorIds:
+          type: "array"
+          items:
+            type: "integer"
+            format: "int32"
+            description: "内部一意ID。loss_report_colors.color_id"
+            minimum: 1
+            x-db-column: "loss_report_colors.color_id"
+          minItems: 0
+          uniqueItems: true
+        lostDay:
+          type: "string"
+          nullable: true
+          format: "date"
+          x-db-column: "loss_reports.lost_day"
+        buildingId:
+          type: "integer"
+          format: "int32"
+          nullable: true
+          minimum: 1
+          x-db-column: "loss_reports.building_id"
+        floorId:
+          type: "integer"
+          format: "int32"
+          nullable: true
+          minimum: 1
+          x-db-column: "loss_reports.floor_id"
+        lostPlace:
+          type: "string"
+          nullable: true
+          maxLength: 50
+          x-db-column: "loss_reports.lost_place"
+        memo:
+          type: "string"
+          nullable: true
+          x-db-column: "loss_reports.memo"
+      description: "全編集キー必須。任意の単一値はnull、色未選択は[]。捜索中だけ編集可能。"
+    LossReportDetail:
+      type: "object"
+      additionalProperties: false
+      required:
+        - "reportId"
+        - "categoryId"
+        - "subcategoryId"
+        - "colorIds"
+        - "lostDay"
+        - "buildingId"
+        - "floorId"
+        - "lostPlace"
+        - "memo"
+        - "status"
+        - "closureReasonId"
+      properties:
+        reportId:
+          type: "integer"
+          format: "int32"
+          description: "内部一意ID。loss_reports.id"
+          minimum: 1
+          x-db-column: "loss_reports.id"
+        categoryId:
+          type: "integer"
+          format: "int32"
+          description: "内部一意ID。loss_reports.category_id"
+          minimum: 1
+          x-db-column: "loss_reports.category_id"
+        subcategoryId:
+          type: "integer"
+          format: "int32"
+          nullable: true
+          minimum: 1
+          x-db-column: "loss_reports.subcategory_id"
+        colorIds:
+          type: "array"
+          items:
+            type: "integer"
+            format: "int32"
+            description: "内部一意ID。loss_report_colors.color_id"
+            minimum: 1
+            x-db-column: "loss_report_colors.color_id"
+          minItems: 0
+          uniqueItems: true
+        lostDay:
+          type: "string"
+          nullable: true
+          format: "date"
+          x-db-column: "loss_reports.lost_day"
+        buildingId:
+          type: "integer"
+          format: "int32"
+          nullable: true
+          minimum: 1
+          x-db-column: "loss_reports.building_id"
+        floorId:
+          type: "integer"
+          format: "int32"
+          nullable: true
+          minimum: 1
+          x-db-column: "loss_reports.floor_id"
+        lostPlace:
+          type: "string"
+          nullable: true
+          maxLength: 50
+          x-db-column: "loss_reports.lost_place"
+        memo:
+          type: "string"
+          nullable: true
+          x-db-column: "loss_reports.memo"
+        status:
+          $ref: "#/components/schemas/ReportStatus"
+        closureReasonId:
+          type: "integer"
+          format: "int32"
+          nullable: true
+          minimum: 1
+          x-db-column: "loss_reports.closure_reason_id"
+      description: "本人のみ。捜索中はclosureReasonId=null、終了なら定義済み理由ID。"
+    LossReportCreatedResponse:
+      type: "object"
+      additionalProperties: false
+      required:
+        - "reportId"
+        - "status"
+      properties:
+        reportId:
+          type: "integer"
+          format: "int32"
+          description: "内部一意ID。loss_reports.id"
+          minimum: 1
+          x-db-column: "loss_reports.id"
+        status:
+          type: "string"
+          enum:
+            - "捜索中"
+    CloseReportRequest:
+      type: "object"
+      additionalProperties: false
+      required:
+        - "closureReasonId"
+      properties:
+        closureReasonId:
+          type: "integer"
+          format: "int32"
+          description: "内部一意ID。closure_reasons.id"
+          minimum: 1
+          x-db-column: "closure_reasons.id"
+    SimilarItemsResponse:
+      type: "object"
+      additionalProperties: false
+      required:
+        - "items"
+      properties:
+        items:
+          type: "array"
+          items:
+            $ref: "#/components/schemas/RelatedItemCard"
+          minItems: 0
+      description: "全候補。page/size/totalPagesは含めない。空の場合items=[]。"
+    AdminItemCard:
+      type: "object"
+      additionalProperties: false
+      required:
+        - "itemId"
+        - "itemNo"
+        - "academicYear"
+        - "category"
+        - "subcategory"
+        - "colors"
+        - "isPublic"
+        - "itemStatus"
+        - "foundDay"
+        - "buildingId"
+        - "floorId"
+        - "foundTimeSlot"
+        - "foundPlace"
+        - "thumbnailImageId"
+        - "thumbnailUrl"
+      properties:
+        itemId:
+          $ref: "#/components/schemas/ItemId"
+        itemNo:
+          $ref: "#/components/schemas/ItemNo"
+        academicYear:
+          $ref: "#/components/schemas/AcademicYear"
+        category:
+          type: "string"
+          maxLength: 20
+          x-db-column: "categories.name"
+        subcategory:
+          type: "string"
+          nullable: true
+          maxLength: 50
+          x-db-column: "subcategories.name"
+        colors:
+          type: "array"
+          items:
+            type: "string"
+            maxLength: 20
+            x-db-column: "colors.name"
+          minItems: 0
+          maxItems: 3
+          uniqueItems: true
+        isPublic:
+          type: "boolean"
+          x-db-column: "lost_items.is_public"
+        itemStatus:
+          $ref: "#/components/schemas/ItemStatus"
+        foundDay:
+          type: "string"
+          format: "date"
+          x-db-column: "lost_items.found_day"
+        buildingId:
+          type: "integer"
+          format: "int32"
+          description: "内部一意ID。lost_items.building_id"
+          minimum: 1
+          x-db-column: "lost_items.building_id"
+        floorId:
+          type: "integer"
+          format: "int32"
+          nullable: true
+          minimum: 1
+          x-db-column: "lost_items.floor_id"
+        foundTimeSlot:
+          type: "integer"
+          format: "int32"
+          nullable: true
+          minimum: 0
+          maximum: 23
+          x-db-column: "lost_items.found_time_slot"
+        foundPlace:
+          type: "string"
+          description: "管理者のみが取得する具体的な拾得場所（教室名等）。最大50文字、未入力時はnull。学生向けResponseには追加しない。"
+          nullable: true
+          maxLength: 50
+          x-db-column: "lost_items.found_place"
+        thumbnailImageId:
+          type: "integer"
+          format: "int32"
+          minimum: 1
+          x-db-column: "image_paths.id (代表画像)"
+        thumbnailUrl:
+          type: "string"
+          description: "認可後に発行する署名付きURL。180秒有効。期限日時は返さない。実オブジェクトキーや秘密鍵を別項目に返さない。"
+          format: "uri"
+          pattern: "^https://"
+          x-url-lifetime-seconds: 180
+    AdminItemsPage:
+      type: "object"
+      additionalProperties: false
+      required:
+        - "items"
+        - "page"
+        - "size"
+        - "totalElements"
+        - "totalPages"
+      properties:
+        items:
+          type: "array"
+          items:
+            $ref: "#/components/schemas/AdminItemCard"
+          minItems: 0
+        page:
+          type: "integer"
+          format: "int32"
+          description: "0始まり。"
+          minimum: 0
+        size:
+          type: "integer"
+          format: "int32"
+          description: "1ページの件数。"
+          minimum: 1
+          enum:
+            - 10
+            - 20
+            - 50
+            - 100
+        totalElements:
+          type: "integer"
+          format: "int64"
+          minimum: 0
+          description: "絞り込み・認可後の集合の総件数。"
+        totalPages:
+          type: "integer"
+          format: "int32"
+          description: "ceil(totalElements/size)。0件時は0。"
+          minimum: 0
+      description: "検索結果なし・有効な範囲外ページは200でitems=[]。COUNTとページ抽出は同じ認可・検索条件を用いる。"
+    PhotoSuggestions:
+      type: object
+      required: [colorIds]
+      properties:
+        categoryId: { type: integer, nullable: true }
+        subcategoryId: { type: integer, nullable: true }
+        colorIds:
+          type: array
+          maxItems: 3
+          items: { type: integer }
+    FoundItemCreateData:
+      type: "object"
+      additionalProperties: false
+      required:
+        - "categoryId"
+        - "foundDay"
+        - "buildingId"
+      properties:
+        categoryId:
+          type: "integer"
+          format: "int32"
+          description: "内部一意ID。lost_items.category_id"
+          minimum: 1
+          x-db-column: "lost_items.category_id"
+        subcategoryId:
+          type: "integer"
+          format: "int32"
+          nullable: true
+          minimum: 1
+          x-db-column: "lost_items.subcategory_id"
+        colorIds:
+          type: "array"
+          items:
+            type: "integer"
+            format: "int32"
+            description: "内部一意ID。lost_item_colors.color_id"
+            minimum: 1
+            x-db-column: "lost_item_colors.color_id"
+          minItems: 0
+          maxItems: 3
+          uniqueItems: true
+        foundDay:
+          type: "string"
+          format: "date"
+          x-db-column: "lost_items.found_day"
+        foundTimeSlot:
+          type: "integer"
+          format: "int32"
+          nullable: true
+          minimum: 0
+          maximum: 23
+          x-db-column: "lost_items.found_time_slot"
+        buildingId:
+          type: "integer"
+          format: "int32"
+          description: "内部一意ID。lost_items.building_id"
+          minimum: 1
+          x-db-column: "lost_items.building_id"
+        floorId:
+          type: "integer"
+          format: "int32"
+          nullable: true
+          minimum: 1
+          x-db-column: "lost_items.floor_id"
+        foundPlace:
+          type: "string"
+          nullable: true
+          maxLength: 50
+          x-db-column: "lost_items.found_place"
+        isPublic:
+          type: "boolean"
+          default: false
+          x-db-column: "lost_items.is_public"
+      description: "色は0〜3。任意単一値は省略またはnull、色の省略は[]、isPublicの省略はfalse。No./年度/受付日/状態は入力しない。"
+    FoundItemReplaceData:
+      type: "object"
+      additionalProperties: false
+      required:
+        - "categoryId"
+        - "subcategoryId"
+        - "colorIds"
+        - "foundDay"
+        - "foundTimeSlot"
+        - "buildingId"
+        - "floorId"
+        - "foundPlace"
+        - "isPublic"
+        - "itemStatus"
+        - "removedImageIds"
+      properties:
+        categoryId:
+          type: "integer"
+          format: "int32"
+          description: "内部一意ID。lost_items.category_id"
+          minimum: 1
+          x-db-column: "lost_items.category_id"
+        subcategoryId:
+          type: "integer"
+          format: "int32"
+          nullable: true
+          minimum: 1
+          x-db-column: "lost_items.subcategory_id"
+        colorIds:
+          type: "array"
+          items:
+            type: "integer"
+            format: "int32"
+            description: "内部一意ID。lost_item_colors.color_id"
+            minimum: 1
+            x-db-column: "lost_item_colors.color_id"
+          minItems: 0
+          maxItems: 3
+          uniqueItems: true
+        foundDay:
+          type: "string"
+          format: "date"
+          x-db-column: "lost_items.found_day"
+        foundTimeSlot:
+          type: "integer"
+          format: "int32"
+          nullable: true
+          minimum: 0
+          maximum: 23
+          x-db-column: "lost_items.found_time_slot"
+        buildingId:
+          type: "integer"
+          format: "int32"
+          description: "内部一意ID。lost_items.building_id"
+          minimum: 1
+          x-db-column: "lost_items.building_id"
+        floorId:
+          type: "integer"
+          format: "int32"
+          nullable: true
+          minimum: 1
+          x-db-column: "lost_items.floor_id"
+        foundPlace:
+          type: "string"
+          nullable: true
+          maxLength: 50
+          x-db-column: "lost_items.found_place"
+        isPublic:
+          type: "boolean"
+          x-db-column: "lost_items.is_public"
+        itemStatus:
+          $ref: "#/components/schemas/ItemStatus"
+        removedImageIds:
+          type: "array"
+          items:
+            $ref: "#/components/schemas/ImageId"
+          minItems: 0
+          uniqueItems: true
+          description: "本体に所属する既存画像IDだけ。既存画像保持は[]。URLやStorageキーを削除指定しない。"
+      description: "全編集キー必須。状態は現在値の維持または保管中/処分予定への変更のみ。返却済み/処分済みを新しい変更先にできない。更新後の既存−削除＋新規画像が1〜3枚。所属・枚数の確認と画像パス更新を同じDBトランザクションで行い、競合でも上限を超えない。"
+    FoundItemCreateMultipart:
+      type: "object"
+      additionalProperties: false
+      required:
+        - "data"
+        - "images"
+      properties:
+        data:
+          $ref: "#/components/schemas/FoundItemCreateData"
+        images:
+          type: "array"
+          items:
+            type: "string"
+            format: "binary"
+            description: "JPEG/PNG/HEIC/HEIF。入力容量10,485,760バイト以下。実内容を検証しHEIC/HEIFはJPEGに変換してS3保存。"
+            x-max-file-size-bytes: 10485760
+          minItems: 1
+          maxItems: 3
+      description: "dataパートはapplication/json。各ファイルは同名imagesパートを繰り返す。1〜3枚、JPEG/PNG/HEIC/HEIF、入力1枚10MB以下。HEIC/HEIFはJPEG変換。D-07共通仕様に従う。"
+    FoundItemReplaceMultipart:
+      type: "object"
+      additionalProperties: false
+      required:
+        - "data"
+      properties:
+        data:
+          $ref: "#/components/schemas/FoundItemReplaceData"
+        newImages:
+          type: "array"
+          items:
+            type: "string"
+            format: "binary"
+            description: "JPEG/PNG/HEIC/HEIF。入力容量10,485,760バイト以下。実内容を検証しHEIC/HEIFはJPEGに変換してS3保存。"
+            x-max-file-size-bytes: 10485760
+          minItems: 0
+          maxItems: 3
+      description: "新規写真なしの場合newImagesパートを省略できる。data.removedImageIdsキーは必須。削除なしは[]、削除時は対象画像IDを列挙する。dataはapplication/json。追加は0〜3枚、既存−削除＋追加の最終枚数は1〜3枚。各入力ファイル10MB以下・対応4形式・JPEG変換はAPI-24と同じ。"
+    ReturnInfo:
+      type: "object"
+      additionalProperties: false
+      required:
+        - "receiverStudentId"
+        - "receiverStudentName"
+        - "handler"
+        - "receivedAt"
+      properties:
+        receiverStudentId:
+          $ref: "#/components/schemas/StudentId"
+        receiverStudentName:
+          type: "string"
+          maxLength: 20
+          x-db-column: "return_lists.receiver_student_name"
+        handler:
+          type: "string"
+          maxLength: 20
+          x-db-column: "return_lists.handler"
+        receivedAt:
+          type: "string"
+          description: " オフセット付きISO 8601。"
+          format: "date-time"
+          x-db-column: "return_lists.received_at"
+    AdminItemDetail:
+      type: "object"
+      additionalProperties: false
+      required:
+        - "itemId"
+        - "itemNo"
+        - "academicYear"
+        - "categoryId"
+        - "subcategoryId"
+        - "colorIds"
+        - "foundDay"
+        - "foundTimeSlot"
+        - "buildingId"
+        - "floorId"
+        - "foundPlace"
+        - "isPublic"
+        - "itemStatus"
+        - "createdDay"
+        - "images"
+        - "returnInfo"
+        - "disposedAt"
+      properties:
+        itemId:
+          $ref: "#/components/schemas/ItemId"
+        itemNo:
+          $ref: "#/components/schemas/ItemNo"
+        academicYear:
+          $ref: "#/components/schemas/AcademicYear"
+        categoryId:
+          type: "integer"
+          format: "int32"
+          description: "内部一意ID。lost_items.category_id"
+          minimum: 1
+          x-db-column: "lost_items.category_id"
+        subcategoryId:
+          type: "integer"
+          format: "int32"
+          nullable: true
+          minimum: 1
+          x-db-column: "lost_items.subcategory_id"
+        colorIds:
+          type: "array"
+          items:
+            type: "integer"
+            format: "int32"
+            description: "内部一意ID。lost_item_colors.color_id"
+            minimum: 1
+            x-db-column: "lost_item_colors.color_id"
+          minItems: 0
+          maxItems: 3
+          uniqueItems: true
+        foundDay:
+          type: "string"
+          format: "date"
+          x-db-column: "lost_items.found_day"
+        foundTimeSlot:
+          type: "integer"
+          format: "int32"
+          nullable: true
+          minimum: 0
+          maximum: 23
+          x-db-column: "lost_items.found_time_slot"
+        buildingId:
+          type: "integer"
+          format: "int32"
+          description: "内部一意ID。lost_items.building_id"
+          minimum: 1
+          x-db-column: "lost_items.building_id"
+        floorId:
+          type: "integer"
+          format: "int32"
+          nullable: true
+          minimum: 1
+          x-db-column: "lost_items.floor_id"
+        foundPlace:
+          type: "string"
+          nullable: true
+          maxLength: 50
+          x-db-column: "lost_items.found_place"
+        isPublic:
+          type: "boolean"
+          default: false
+          x-db-column: "lost_items.is_public"
+        itemStatus:
+          $ref: "#/components/schemas/ItemStatus"
+        createdDay:
+          type: "string"
+          description: "DB DEFAULT CURRENT_DATE。編集不可。"
+          format: "date"
+          x-db-column: "lost_items.created_day"
+        images:
+          type: "array"
+          items:
+            $ref: "#/components/schemas/SignedImage"
+          minItems: 1
+        returnInfo:
+          type: "object"
+          additionalProperties: false
+          required:
+            - "receiverStudentId"
+            - "receiverStudentName"
+            - "handler"
+            - "receivedAt"
+          properties:
+            receiverStudentId:
+              $ref: "#/components/schemas/StudentId"
+            receiverStudentName:
+              type: "string"
+              maxLength: 20
+              x-db-column: "return_lists.receiver_student_name"
+            handler:
+              type: "string"
+              maxLength: 20
+              x-db-column: "return_lists.handler"
+            receivedAt:
+              type: "string"
+              description: " オフセット付きISO 8601。"
+              format: "date-time"
+              x-db-column: "return_lists.received_at"
+          nullable: true
+          description: "返却済みの現在の返却記録。それ以外はnull。訂正時は返却行自体を削除する。"
+        disposedAt:
+          type: "string"
+          description: " オフセット付きISO 8601。"
+          nullable: true
+          format: "date-time"
+          x-db-column: "lost_items.disposed_at"
+      description: "管理者だけに全状態を返す。処分済み iff disposedAt非null。返却済みのreturnInfoを取得し、他状態はnull。"
+    FoundItemCreatedResponse:
+      type: "object"
+      additionalProperties: false
+      required:
+        - "itemId"
+        - "itemNo"
+        - "academicYear"
+        - "createdDay"
+        - "itemStatus"
+      properties:
+        itemId:
+          $ref: "#/components/schemas/ItemId"
+        itemNo:
+          $ref: "#/components/schemas/ItemNo"
+        academicYear:
+          $ref: "#/components/schemas/AcademicYear"
+        createdDay:
+          type: "string"
+          format: "date"
+        itemStatus:
+          type: "string"
+          enum:
+            - "保管中"
+    ReturnRequest:
+      type: "object"
+      additionalProperties: false
+      required:
+        - "receiverStudentId"
+        - "receiverStudentName"
+        - "handler"
+      properties:
+        receiverStudentId:
+          $ref: "#/components/schemas/StudentId"
+        receiverStudentName:
+          type: "string"
+          maxLength: 20
+          minLength: 1
+          x-db-column: "return_lists.receiver_student_name"
+        handler:
+          type: "string"
+          maxLength: 20
+          minLength: 1
+          x-db-column: "return_lists.handler"
+      description: "QR読取・手入力の両方で同じJSON。窓口確認は人が行いQRを所有証明にしない。受取学生はstudentsに存在必須。"
+    ReturnResponse:
+      type: "object"
+      additionalProperties: false
+      required:
+        - "itemId"
+        - "itemStatus"
+        - "receivedAt"
+      properties:
+        itemId:
+          $ref: "#/components/schemas/ItemId"
+        itemStatus:
+          type: "string"
+          enum:
+            - "返却済み"
+        receivedAt:
+          type: "string"
+          description: "DBが自動記録。 オフセット付きISO 8601。"
+          format: "date-time"
+    DisposalCandidate:
+      type: "object"
+      additionalProperties: false
+      required:
+        - "itemId"
+        - "itemNo"
+        - "academicYear"
+        - "category"
+        - "subcategory"
+        - "colors"
+        - "foundDay"
+        - "buildingId"
+        - "floorId"
+        - "foundPlace"
+      properties:
+        itemId:
+          $ref: "#/components/schemas/ItemId"
+        itemNo:
+          $ref: "#/components/schemas/ItemNo"
+        academicYear:
+          $ref: "#/components/schemas/AcademicYear"
+        category:
+          type: "string"
+          maxLength: 20
+          x-db-column: "categories.name"
+        subcategory:
+          type: "string"
+          nullable: true
+          maxLength: 50
+          x-db-column: "subcategories.name"
+        colors:
+          type: "array"
+          items:
+            type: "string"
+            maxLength: 20
+            x-db-column: "colors.name"
+          minItems: 0
+          maxItems: 3
+          uniqueItems: true
+        foundDay:
+          type: "string"
+          format: "date"
+        buildingId:
+          type: "integer"
+          format: "int32"
+          description: "内部一意ID。lost_items.building_id"
+          minimum: 1
+          x-db-column: "lost_items.building_id"
+        floorId:
+          type: "integer"
+          format: "int32"
+          nullable: true
+          minimum: 1
+        foundPlace:
+          type: "string"
+          nullable: true
+          maxLength: 50
+    DisposalCandidatesResponse:
+      type: "object"
+      additionalProperties: false
+      required:
+        - "items"
+      properties:
+        items:
+          type: "array"
+          items:
+            $ref: "#/components/schemas/DisposalCandidate"
+          minItems: 0
+      description: "処分予定の全件。画像・ページ情報は含まない。分類と場所は管理者用。"
+    DisposalsRequest:
+      type: "object"
+      additionalProperties: false
+      required:
+        - "itemIds"
+      properties:
+        itemIds:
+          type: "array"
+          items:
+            $ref: "#/components/schemas/ItemId"
+          minItems: 1
+          uniqueItems: true
+    DisposalsResponse:
+      type: "object"
+      additionalProperties: false
+      required:
+        - "updatedCount"
+        - "updatedItemIds"
+      properties:
+        updatedCount:
+          type: "integer"
+          format: "int32"
+          minimum: 1
+        updatedItemIds:
+          type: "array"
+          items:
+            $ref: "#/components/schemas/ItemId"
+          minItems: 1
+          uniqueItems: true
+      description: "全件成功のみ。updatedCount=updatedItemIds.length、指定集合と更新集合は一致。"
+    ErrorResponse:
+      type: "object"
+      additionalProperties: false
+      required:
+        - "code"
+        - "message"
+      properties:
+        code:
+          type: "string"
+          description: "個別の機械判定コードは未確定。INVALID_STATEはExcelの409例。未知コードを扱えるようにし、現段階で根拠のないenumを追加しない。"
+        message:
+          type: "string"
+          description: "利用者向け説明。内部例外・SQL・資格情報を含めない。"
+        details:
+          description: "任意の補足。内部データや秘密値を含めない。詳細のキー構造は未確定。"
+          oneOf:
+            -
+              type: "object"
+              additionalProperties: true
+            -
+              type: "array"
+              items: {}
+  securitySchemes:
+    sessionCookie:
+      type: "apiKey"
+      in: "cookie"
+      name: "JSESSIONID"
+      description: "Spring Securityサーバーセッション。ブラウザが管理・送信する。Cookie名はServlet既定名の表記、配備時に異なる設定なら本定義も同期する。Cookie属性/CORSはD-06。 API-01/02ではAPI-29で確立した未認証セッションのCookieもこの定義で表す。Cookieの存在は認証済みの証明ではなく、保護APIでは別途認証状態/ロールを検証する。"
+    csrfToken:
+      type: "apiKey"
+      in: "header"
+      name: "X-CSRF-TOKEN"
+      description: "表示名は既定例。API-29が返すheaderNameを実際の送信名に使用する。ログイン前のセッションCookieも保持。名前を変える配備では本定義も同期する。"
+x-retired-api-ids:
+  - "API-06"
+x-pending-decisions:
+  - "D-06: 配置Cookie/CORS"
+  - "D-07残件: 補償・孤立画像清掃の運用/担当/再試行、変換ライブラリ・実行環境の検証"
+  - "個別エラーcode一覧"
+  - "API-05統合URL/欠番のチーム最終承認"
+  - "代表画像選択規則とAPI-20順序"
+x-source-workbook: "学内忘れ物管理システム_API一覧表_完全版_20261025.xlsx"
+
+x-image-upload-policy:
+  decision-date: "2026-11-05"
+  implementation-status: "仕様確定・実装と配備は別作業"
+  accepted-formats: ["JPEG", "PNG", "HEIC", "HEIF"]
+  max-file-size-bytes: 10485760
+  multipart-max-request-size-bytes: 36700160
+  min-final-images: 1
+  max-final-images: 3
+  heic-heif-storage-format: "JPEG"
+  heic-heif-storage-content-type: "image/jpeg"
+  content-inspection-required: true
+  specification: "../design/D-07_画像アップロード仕様.md"

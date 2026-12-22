@@ -1,0 +1,19 @@
+/* Explicit opt-in only. A theme expresses appearance, never authorization. */
+.ui-theme {
+  --ui-color-text: var(--lf-color-text-primary);
+  --ui-color-text-secondary: var(--lf-color-text-secondary);
+  --ui-color-background: var(--lf-color-background);
+  --ui-color-border: var(--lf-color-border-control);
+}
+
+.ui-theme[data-ui-theme='student'] {
+  --ui-color-primary: var(--lf-color-student-main);
+  --ui-color-primary-dark: var(--lf-color-student-dark);
+  --ui-color-primary-soft: var(--lf-color-student-light);
+}
+
+.ui-theme[data-ui-theme='admin'] {
+  --ui-color-primary: var(--lf-color-admin-main);
+  --ui-color-primary-dark: var(--lf-color-admin-dark);
+  --ui-color-primary-soft: var(--lf-color-admin-light);
+}

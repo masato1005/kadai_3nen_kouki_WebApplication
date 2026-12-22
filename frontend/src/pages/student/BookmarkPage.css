@@ -1,0 +1,15 @@
+.s06-page .lf-item-card[data-display-state='NOT_HELD'] .lf-item-unavailable__caption { display: none; }
+.s06-page .lf-item-grid-region > p[role=status] { text-align: center; font-size: clamp(20px,2vw,32px); font-weight: 700; padding: 24px 0; }
+.s06-detail-error { flex-basis: 100%; margin: 0; }
+
+@media (max-width: 600px) {
+  .s06-page .lf-item-unavailable--detail .lf-item-unavailable__art {
+    align-items: center;
+    justify-content: center;
+  }
+  .s06-page .lf-item-unavailable--detail .lf-item-unavailable__icon { transform-origin: center; }
+}
+
+.s06-page .lf-search-filter__fields { border-top: 1px solid var(--lf-color-border-control); padding-top: 27px; }
+
+

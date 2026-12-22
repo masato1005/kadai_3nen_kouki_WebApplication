@@ -1,0 +1,24 @@
+.lf-single-cascade__trigger { text-align: left; padding-inline-end: 40px; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; cursor: pointer; background: var(--lf-color-background) url('./assets/select-chevron.svg') right 13px center no-repeat; }
+.lf-single-cascade__trigger.is-empty { color: var(--lf-color-text-placeholder); }
+.lf-single-cascade__trigger:focus-visible { outline: 3px solid var(--ui-color-primary); outline-offset: 3px; }
+.lf-single-cascade__popup { border: 1px solid #000; border-radius: 0; }
+.lf-single-cascade__columns { display: grid; grid-template-columns: 242px minmax(0, 1fr); max-height: calc(var(--lf-popup-height, 426px) - 2px); }
+.lf-single-cascade__columns > div { min-width: 0; min-height: 0; max-height: min(424px, calc(var(--lf-popup-height, 426px) - 2px)); overflow: auto; overscroll-behavior: contain; touch-action: pan-y; padding-block: 6px; }
+.lf-single-cascade__columns > div + div { border-left: 1px solid #000; }
+.lf-single-cascade__columns button { position: relative; display: flex; align-items: center; justify-content: space-between; gap: 8px; width: 100%; min-height: 41px; padding: 6px 40px; border: 0; background: white; color: black; font: 400 24px/29px var(--lf-font-family-latin, 'Inter'), var(--lf-font-family-jp); text-align: left; overflow-wrap: anywhere; cursor: pointer; }
+[data-ui-theme='admin'] .lf-single-cascade__columns button { font-family: var(--lf-font-family-jp); }
+.lf-single-cascade__columns [data-cascade-column='child'] button { padding-inline: 64px; }
+.lf-single-cascade__columns button img { flex: none; transform: rotate(90deg); }
+.lf-single-cascade__columns button[aria-pressed='true'] { background: var(--ui-color-primary-soft); }
+.lf-single-cascade__columns button:focus-visible { outline: 3px solid var(--ui-color-primary); outline-offset: -3px; }
+.lf-single-cascade__columns p { margin: 8px 16px; font: 400 16px/24px var(--lf-font-family-jp); }
+.lf-single-cascade__popup--child .lf-single-cascade__columns { grid-template-columns: minmax(0, 1fr); }
+.lf-single-cascade__popup[data-align='end']:not(.lf-single-cascade__popup--child) [data-cascade-column='child'] { order: -1; border-left: 0; border-right: 1px solid #000; }
+@media (max-width: 1600px) { .lf-single-cascade__columns { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); } .lf-single-cascade__columns button { font-size: 16px; line-height: 24px; min-height: 44px; padding-inline: 16px; } .lf-single-cascade__columns [data-cascade-column='child'] button { padding-inline: 16px; } }
+@media (max-width: 600px) {
+ .lf-single-cascade__columns { display: flex; flex-direction: column; }
+ .lf-single-cascade__columns > div { max-height: min(424px, calc((var(--lf-popup-height, 426px) - 2px) / 2)); flex: 1 1 auto; }
+ .lf-single-cascade__popup--child .lf-single-cascade__columns > div { max-height: calc(var(--lf-popup-height, 426px) - 2px); }
+ .lf-single-cascade__columns > div + div { border-left: 0; border-top: 1px solid #000; }
+ .lf-single-cascade__popup[data-align='end']:not(.lf-single-cascade__popup--child) [data-cascade-column='child'] { order: 0; border-right: 0; }
+}
