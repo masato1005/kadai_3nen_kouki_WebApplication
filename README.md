@@ -31,7 +31,8 @@ It_was_working_until_yesterday/
 - [要件定義](設計/要件定義書_公開用.pdf)
 - [外部設計](設計/外部設計書_公開用.pdf)
 - [内部設計](設計/内部設計書_公開用.pdf)
-- [既存の設計資料一覧](設計/)
+  
+[既存の設計資料一覧](設計/)
 
 ### API仕様
 - [最新OpenAPI仕様書](docs/api/openapi.yaml)
