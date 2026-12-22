@@ -5,8 +5,8 @@
 - フロントエンド：React / TypeScript / Vite / Bootstrap / CSS / React Router
 - バックエンド：Java 21 (LTS) / Spring Boot 4.1.1 / Spring Data JDBC / Flyway / Spring Security
 - API：REST API / JSON / OpenAPI / Swagger UI
-- データベース：PostgreSQL（設置先は未確定、Neonを候補として検討中）
-- メール通知：Spring Mail（JavaMailSender）／SMTP
+- データベース：PostgreSQL，DBサーバはNeon
+- メール通知：Spring Mail（Google API）／SMTP
 - ソース・タスク管理：GitHub / GitHub Issues / GitHub Projects
 - UI/UX設計：Figma
 
