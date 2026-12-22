@@ -27,14 +27,6 @@ It_was_working_until_yesterday/
 └── README.md
 ```
 
-## 開発ルール
-
-- 作業ごとにブランチを作成します。
-- `main`への変更はPull Requestを通して行います。
-- 原則としてメンバー1人以上がレビューします。
-- GitHub Issues・Projectsでタスクと進捗を管理します。
-- APIキーやDB接続情報などの秘密情報をコミットしません。
-
 ## 設計資料・共有リンク
 
 - [既存の設計資料一覧](設計/)
